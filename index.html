@@ -1,0 +1,2270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>InnerWorlds: The Schema Quest</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Nunito:wght@300;400;600;700;800&family=Fredoka:wght@300;400;500;600;700&display=swap');
+*{margin:0;padding:0;box-sizing:border-box}
+body{overflow:hidden;background:#000;font-family:'Nunito',sans-serif;color:#fff;user-select:none;-webkit-user-select:none}
+canvas#gc{display:block;position:fixed;inset:0;z-index:0}
+button,input,.pc-card,.qc,.ck-o{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+
+/* OVERLAYS */
+.ov{position:fixed;inset:0;z-index:100;display:none;flex-direction:column;align-items:center;padding:30px 20px 80px;text-align:center;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.ov.center{justify-content:center}
+.ov.top{justify-content:flex-start;padding-top:30px}
+.ov.opq{background:linear-gradient(180deg,#0a0520 0%,#120830 40%,#0a0a1a 100%)}
+.ov.dim{background:rgba(5,2,15,0.92);backdrop-filter:blur(12px)}
+
+/* LUMINA BOX */
+.lb{max-width:520px;width:100%;text-align:left;background:rgba(15,10,30,0.85);border:1px solid rgba(255,200,150,0.1);border-radius:20px;padding:18px 22px;backdrop-filter:blur(20px);margin-bottom:16px}
+.lb-h{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.lb-o{width:26px;height:26px;border-radius:50%;flex-shrink:0;background:radial-gradient(circle at 38% 32%,#fff8e7,#ffc86b,#cc5eff);box-shadow:0 0 12px rgba(255,200,107,0.3)}
+.lb-n{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.82rem;color:#ffcc88}
+.lb-t{font-size:0.92rem;color:rgba(255,255,255,0.82);line-height:1.6;min-height:20px}
+.lb-t .cur{display:inline-block;width:2px;height:1em;background:rgba(255,200,150,0.6);animation:blink .8s step-end infinite;vertical-align:text-bottom;margin-left:2px}
+
+/* BUTTONS */
+.bp{padding:14px 36px;border:none;border-radius:30px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.9rem;letter-spacing:0.08em;color:#fff;background:linear-gradient(135deg,#ff8a56,#cc5eff);box-shadow:0 4px 25px rgba(204,94,255,0.3);transition:all .3s ease;position:relative;z-index:10}
+.bs{padding:10px 22px;border:1px solid rgba(255,255,255,0.1);border-radius:20px;background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.55);font-family:'Nunito',sans-serif;font-weight:600;font-size:0.8rem;cursor:pointer;transition:all .3s ease}
+.bg{padding:14px 36px;border:none;border-radius:30px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.9rem;color:#fff;background:linear-gradient(135deg,#44ddaa,#33bbcc);box-shadow:0 4px 25px rgba(68,221,170,0.3);transition:all .3s ease;position:relative;z-index:10}
+.sl{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.65rem;color:rgba(255,200,150,0.4);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:12px}
+
+/* LOADING */
+#scr-load{z-index:2000;background:linear-gradient(180deg,#0a0520,#120830,#0a0a1a);justify-content:center}
+#scr-load h1{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(1.8rem,5vw,3rem);background:linear-gradient(135deg,#ff9a56,#ffcc66,#ff9a56);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:0.05em}
+#scr-load h2{font-weight:400;font-size:clamp(0.65rem,2vw,0.9rem);color:rgba(255,200,150,0.4);letter-spacing:0.3em;text-transform:uppercase;margin-top:5px}
+.lbar{width:200px;height:4px;background:rgba(255,255,255,0.08);margin-top:2em;border-radius:2px;overflow:hidden}
+.lbar-f{height:100%;width:0%;border-radius:2px;background:linear-gradient(90deg,#ff9a56,#ffcc66);transition:width .3s ease}
+
+/* INTRO */
+.int-orb{width:90px;height:90px;border-radius:50%;margin-bottom:20px;background:radial-gradient(circle at 38% 32%,#fff8e7,#ffc86b,#cc5eff);box-shadow:0 0 60px rgba(255,200,107,0.5),0 0 120px rgba(204,94,255,0.2);animation:orbGlow 3s ease-in-out infinite alternate}
+.int-name{font-family:'Fredoka',sans-serif;font-weight:500;font-size:1.1rem;color:rgba(255,200,150,0.7);letter-spacing:0.25em;margin-bottom:20px}
+.int-text{max-width:460px;font-size:clamp(0.95rem,2.5vw,1.1rem);color:rgba(255,255,255,0.8);line-height:1.7;min-height:80px;margin-bottom:24px}
+
+/* PATH CHOICE */
+.pc-wrap{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;margin-top:16px;max-width:520px}
+.pc-card{flex:1;min-width:200px;max-width:240px;padding:24px 20px;border:1px solid rgba(255,255,255,0.06);border-radius:18px;background:rgba(255,255,255,0.03);cursor:pointer;transition:all .3s ease;text-align:center}
+.pc-card:active{background:rgba(255,200,150,0.1);border-color:rgba(255,200,150,0.25)}
+.pc-icon{font-size:1.8rem;margin-bottom:10px}.pc-title{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.95rem;color:rgba(255,255,255,0.85);margin-bottom:6px}
+.pc-desc{font-size:0.75rem;color:rgba(255,255,255,0.4);line-height:1.5}.pc-time{font-size:0.6rem;color:rgba(255,200,150,0.35);margin-top:8px;letter-spacing:0.1em}
+
+/* ASSESS */
+.a-prog{display:flex;align-items:center;gap:10px;margin-bottom:16px;width:100%;max-width:520px}
+.a-pbar{flex:1;height:4px;background:rgba(255,255,255,0.06);border-radius:2px;overflow:hidden;max-width:300px}
+.a-pfill{height:100%;background:linear-gradient(90deg,#44ddaa,#66eebb);border-radius:2px;transition:width .5s ease}
+.a-pstep{font-size:0.6rem;color:rgba(255,255,255,0.25)}
+.a-phase{font-size:0.6rem;color:rgba(255,200,150,0.4);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:6px}
+.sc-narr{max-width:480px;font-size:1rem;color:rgba(255,255,255,0.82);line-height:1.65;margin-bottom:6px;font-style:italic}
+.sc-q{font-size:0.88rem;color:rgba(255,200,150,0.6);margin-bottom:14px}
+.assess-content{transition:opacity .3s ease;max-width:520px;width:100%}
+
+/* OPTIONS / CHIPS */
+.opt-list{display:flex;flex-direction:column;gap:9px;max-width:480px;width:100%}
+.opt-btn{padding:13px 18px;border:1px solid rgba(255,255,255,0.1);border-radius:15px;background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.75);font-size:0.88rem;text-align:left;cursor:pointer;transition:all .3s ease;line-height:1.45;font-family:'Nunito',sans-serif}
+.opt-btn:active{background:rgba(255,200,150,0.15)}
+.opt-btn.sel{background:rgba(255,200,150,0.12);border-color:rgba(255,200,150,0.3);color:#ffcc88}
+.chip-grid{display:flex;flex-wrap:wrap;gap:8px;max-width:480px;justify-content:center}
+.chip{padding:9px 16px;border:1px solid rgba(255,255,255,0.1);border-radius:20px;background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.6);font-size:0.8rem;cursor:pointer;transition:all .3s ease;font-family:'Nunito',sans-serif}
+.chip.sel{background:rgba(255,200,150,0.12);border-color:rgba(255,200,150,0.3);color:#ffcc88}
+.bm-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;max-width:360px;margin:0 auto}
+.bm-zone{padding:14px 8px;border:1px solid rgba(255,255,255,0.06);border-radius:14px;background:rgba(255,255,255,0.03);cursor:pointer;text-align:center;transition:all .3s ease;font-family:'Nunito',sans-serif;font-size:0.72rem;color:rgba(255,255,255,0.5)}
+.bm-zone.sel{background:rgba(255,200,150,0.12);border-color:rgba(255,200,150,0.3);color:#ffcc88}
+.bm-icon{font-size:1.2rem;display:block;margin-bottom:4px}
+.sld-wrap{max-width:380px;width:100%;margin:0 auto;text-align:center}
+.sld-val{font-family:'Fredoka',sans-serif;font-size:2rem;color:#ffcc88;margin-bottom:8px}
+input[type=range]{width:100%;-webkit-appearance:none;background:rgba(255,255,255,0.08);height:6px;border-radius:3px;outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:linear-gradient(135deg,#ff9a56,#ffcc66);cursor:pointer}
+.sld-labels{display:flex;justify-content:space-between;font-size:0.6rem;color:rgba(255,255,255,0.25);margin-top:6px}
+
+/* REFLECTION */
+.refl-icon{font-size:2.5rem;margin-bottom:12px}
+
+/* RESULTS */
+.res-title{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(1.3rem,4vw,1.8rem);background:linear-gradient(135deg,#ffcc66,#44ddaa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:16px}
+.sc-card{max-width:440px;width:100%;padding:12px 16px;margin-bottom:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:14px;text-align:left;display:flex;align-items:center;gap:12px;opacity:0;transform:translateY(8px);transition:all .3s ease}
+.sc-card.rev{opacity:1;transform:translateY(0)}.sc-card.pri{border-color:rgba(255,200,150,0.25);background:rgba(255,200,150,0.06)}
+.sc-ico{font-size:1.3rem;flex-shrink:0}.sc-inf{flex:1}
+.sc-nm{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.85rem;color:rgba(255,255,255,0.85)}
+.sc-rlm{font-size:0.68rem;color:rgba(255,255,255,0.35);margin-top:1px}
+.sc-bar{height:5px;background:rgba(255,255,255,0.06);border-radius:3px;margin-top:5px;overflow:hidden}
+.sc-fill{height:100%;border-radius:3px;transition:width 1.2s ease;width:0%}
+.sc-badge{font-size:0.5rem;font-weight:700;letter-spacing:0.1em;text-transform:uppercase;padding:3px 9px;border-radius:8px;background:rgba(255,200,150,0.15);color:#ffcc88}
+
+/* HUD */
+#hud{position:fixed;inset:0;z-index:50;pointer-events:none;display:none}
+#hud.vis{display:block}
+.hud-t{position:absolute;top:0;left:0;right:0;background:linear-gradient(180deg,rgba(0,0,0,0.5),transparent);padding:14px 22px;display:flex;justify-content:space-between;align-items:center}
+.hud-title{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.82rem;color:rgba(255,255,255,0.5);letter-spacing:0.15em}
+.hud-sub{font-size:0.58rem;color:rgba(255,200,150,0.4);letter-spacing:0.1em}
+.hb-bar{display:flex;align-items:center;gap:8px}
+.hb-out{width:110px;height:5px;background:rgba(255,255,255,0.08);border-radius:3px;overflow:hidden}
+.hb-fl{height:100%;width:0%;border-radius:3px;background:linear-gradient(90deg,#ff9a56,#44ddaa);transition:width 1s ease}
+.hb-pct{font-size:0.68rem;font-weight:700;color:rgba(255,255,255,0.5)}
+.hud-b{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(0deg,rgba(0,0,0,0.5),transparent);padding:15px 22px;text-align:center}
+.ctrl-hint{font-size:0.58rem;color:rgba(255,255,255,0.2);letter-spacing:0.08em}
+.rp{max-width:350px;margin:0 auto 10px;padding:14px 18px;pointer-events:auto;background:rgba(15,10,30,0.9);border:1px solid rgba(255,200,150,0.15);border-radius:16px;backdrop-filter:blur(12px);display:none}
+.rp.show{display:block}
+.rp-nm{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.92rem;color:#ffcc88}
+.rp-sc{font-size:0.58rem;color:rgba(255,200,150,0.4);letter-spacing:0.15em;text-transform:uppercase;margin-bottom:6px}
+.rp-ent{margin-top:8px;padding:7px 18px;border-radius:12px;background:linear-gradient(135deg,#ff8a56,#cc5eff);font-size:0.7rem;font-weight:700;letter-spacing:0.1em;color:#fff;display:inline-block;cursor:pointer;pointer-events:auto;border:none;font-family:'Nunito',sans-serif}
+
+/* DIALOGUE */
+#dlg{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);width:min(90vw,500px);z-index:150;pointer-events:auto;background:rgba(15,10,30,0.92);border:1px solid rgba(255,200,150,0.15);border-radius:20px;padding:18px 22px;backdrop-filter:blur(20px);display:none}
+#dlg.show{display:block}
+.dlg-nm{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.88rem;color:#ffcc88;margin-bottom:6px}
+.dlg-tx{font-size:0.9rem;color:rgba(255,255,255,0.82);line-height:1.6;min-height:36px}
+.dlg-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.dlg-b{padding:8px 16px;border:1px solid rgba(255,200,150,0.2);border-radius:15px;background:rgba(255,200,150,0.08);color:rgba(255,255,255,0.8);font-family:'Nunito',sans-serif;font-weight:600;font-size:0.78rem;cursor:pointer;transition:all .3s}
+.dlg-b.pri{background:linear-gradient(135deg,#ff9a56,#ffcc44);border-color:transparent;color:#fff}
+
+/* REFRAMING ENCOUNTER */
+#rf-panel{position:fixed;inset:0;z-index:200;background:rgba(10,5,25,0.95);display:none;flex-direction:column;align-items:center;justify-content:center;padding:30px;text-align:center;backdrop-filter:blur(10px);overflow-y:auto}
+#rf-panel.active{display:flex}
+.rf-hdr{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.75rem;color:rgba(255,200,150,0.5);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:16px}
+.rf-bub{max-width:440px;padding:20px 24px;background:rgba(255,100,100,0.08);border:1px solid rgba(255,100,100,0.2);border-radius:18px;margin-bottom:18px;transition:all .5s}
+.rf-bub.rfm{background:rgba(68,221,170,0.08);border-color:rgba(68,221,170,0.2)}
+.rf-lbl{font-size:0.58rem;font-weight:700;letter-spacing:0.15em;text-transform:uppercase;color:rgba(255,150,150,0.6);margin-bottom:6px;transition:color .5s}
+.rf-lbl.rfm{color:rgba(68,221,170,0.6)}
+.rf-txt{font-size:0.95rem;color:rgba(255,255,255,0.85);line-height:1.55;font-style:italic}
+.rf-prompt{font-size:0.85rem;color:rgba(255,255,255,0.5);margin-bottom:16px;max-width:380px}
+.rf-ch-wrap{display:flex;flex-direction:column;gap:8px;width:min(90vw,440px)}
+.rf-c{padding:12px 18px;border:1px solid rgba(255,255,255,0.1);border-radius:14px;background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.75);font-size:0.85rem;text-align:left;cursor:pointer;transition:all .3s;line-height:1.4;font-family:'Nunito',sans-serif}
+.rf-c:hover{background:rgba(255,200,150,0.08);border-color:rgba(255,200,150,0.2)}
+.rf-c.cor{background:rgba(68,221,170,0.12);border-color:rgba(68,221,170,0.3);color:#88eebb}
+.rf-c.wrg{opacity:0.3;pointer-events:none}
+.rf-fb{margin-top:16px;max-width:440px;display:none}
+.rf-fb.show{display:block}
+.rf-fbt{font-size:0.85rem;color:rgba(255,255,255,0.7);line-height:1.6;margin-bottom:12px}
+.rf-fb-acts{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.rf-fb-btn{padding:10px 24px;border:none;border-radius:20px;cursor:pointer;font-family:'Nunito',sans-serif;font-weight:700;font-size:0.82rem;color:#fff;transition:all .3s}
+.rf-fb-btn.cont{background:linear-gradient(135deg,#44ddaa,#33bbcc);box-shadow:0 3px 15px rgba(68,221,170,0.3)}
+.rf-fb-btn.bridge{background:linear-gradient(135deg,#cc5eff,#ff8a56);box-shadow:0 3px 15px rgba(204,94,255,0.3)}
+
+/* BRIDGE */
+.bn{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;align-items:center;justify-content:center;background:rgba(5,2,15,0.85);backdrop-filter:blur(8px)}
+.bn.show{display:flex}
+.bn-i{font-size:3rem;margin-bottom:12px;animation:orbFloat 2s ease-in-out infinite}
+.bn-t{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(1.5rem,4vw,2.2rem);background:linear-gradient(135deg,#ffcc66,#44ddaa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+.bn-s{font-size:0.88rem;color:rgba(255,255,255,0.5);max-width:400px;line-height:1.6;margin-bottom:20px;text-align:center}
+
+/* REAL WORLD */
+.qc{max-width:480px;width:100%;padding:14px 18px;margin-bottom:8px;background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.06);border-radius:16px;text-align:left;cursor:pointer;transition:all .3s;position:relative}
+.qc.sel{border-color:rgba(255,200,150,0.3)}.qc.sel::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,#ff9a56,#cc5eff);border-radius:3px 0 0 3px}
+.qc-t{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.88rem;color:rgba(255,255,255,0.85);margin-bottom:3px}
+.qc-df{display:inline-block;font-size:0.52rem;font-weight:700;letter-spacing:0.08em;text-transform:uppercase;padding:2px 8px;border-radius:8px;margin-bottom:5px}
+.qc-df.gentle{background:rgba(68,221,170,0.15);color:#88eedd}
+.qc-df.moderate{background:rgba(255,204,102,0.15);color:#ffdd88}
+.qc-df.bold{background:rgba(204,94,255,0.15);color:#dd99ff}
+.qc-d{font-size:0.78rem;color:rgba(255,255,255,0.5);line-height:1.5}
+.ck-row{display:flex;gap:7px;justify-content:center;margin:12px 0}
+.ck-o{width:46px;height:46px;border-radius:13px;border:1px solid rgba(255,255,255,0.06);background:rgba(255,255,255,0.03);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;font-size:1.1rem;transition:all .3s}
+.ck-o.sel{border-color:rgba(255,200,150,0.3);background:rgba(255,200,150,0.1);transform:scale(1.1)}
+.ck-o span{font-size:0.42rem;color:rgba(255,255,255,0.3)}
+
+/* EXIT BUTTON */
+.exit-btn{position:fixed;top:14px;right:14px;z-index:90;width:38px;height:38px;border-radius:12px;border:1px solid rgba(255,255,255,0.08);background:rgba(10,5,20,0.6);backdrop-filter:blur(10px);color:rgba(255,255,255,0.4);font-size:0.55rem;font-family:'Nunito',sans-serif;font-weight:700;letter-spacing:0.08em;cursor:pointer;display:none;align-items:center;justify-content:center;transition:all .3s;text-transform:uppercase}
+.exit-btn:hover,.exit-btn:active{background:rgba(255,80,80,0.15);border-color:rgba(255,100,100,0.25);color:rgba(255,150,150,0.7)}
+.exit-btn.vis{display:flex}
+.exit-confirm{position:fixed;inset:0;z-index:2000;display:flex;align-items:center;justify-content:center;background:rgba(5,2,15,0.85);backdrop-filter:blur(16px);opacity:0;transition:opacity .25s}
+.exit-confirm.show{opacity:1}
+.exit-box{max-width:340px;padding:28px 24px;background:rgba(20,12,40,0.95);border:1px solid rgba(255,255,255,0.08);border-radius:20px;text-align:center}
+.exit-box h3{font-family:'Fredoka',sans-serif;font-weight:500;font-size:1rem;color:rgba(255,255,255,0.85);margin-bottom:8px}
+.exit-box p{font-size:0.78rem;color:rgba(255,255,255,0.4);margin-bottom:18px;line-height:1.5}
+.exit-box .exit-acts{display:flex;gap:10px;justify-content:center}
+
+/* ============================================ */
+/* REAL WORLD INTEGRATION — 4-PHASE SYSTEM     */
+/* ============================================ */
+#scr-rwi{padding:24px 16px 60px}
+.rwi-phases{max-width:520px;width:100%;margin:0 auto}
+.rwi-phase{display:none;animation:rwiFade .5s ease both}
+.rwi-phase.active{display:block}
+@keyframes rwiFade{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* Phase 1: Celebrate */
+.rwi-cel{text-align:center;padding:40px 0 20px}
+.rwi-cel-icon{font-size:3.5rem;margin-bottom:8px;animation:rwiPulse 2s ease-in-out infinite}
+@keyframes rwiPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.08)}}
+.rwi-cel-title{font-family:'Fredoka',sans-serif;font-weight:600;font-size:clamp(1.2rem,4vw,1.6rem);background:linear-gradient(135deg,#ffcc66,#ff9a56,#cc5eff);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:6px}
+.rwi-cel-sub{font-size:0.82rem;color:rgba(255,255,255,0.5);line-height:1.55;margin-bottom:20px}
+.rwi-cel-stat{display:inline-flex;align-items:center;gap:8px;padding:8px 18px;border-radius:30px;background:rgba(255,200,150,0.08);border:1px solid rgba(255,200,150,0.12);font-size:0.72rem;color:rgba(255,200,150,0.7);font-family:'Fredoka',sans-serif}
+.rwi-cel-stat span{font-weight:600;color:#ffcc88}
+.rwi-confetti{position:fixed;inset:0;pointer-events:none;z-index:101;overflow:hidden}
+.rwi-confetti i{position:absolute;width:6px;height:6px;border-radius:50%;opacity:0;animation:confettiFall 2.5s ease-out forwards}
+@keyframes confettiFall{0%{opacity:1;transform:translateY(-20px) rotate(0deg) scale(1)}60%{opacity:0.8}100%{opacity:0;transform:translateY(100vh) rotate(720deg) scale(0.3)}}
+
+/* Phase 2: Reflect */
+.rwi-ref{text-align:center}
+.rwi-ref-label{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.6rem;color:rgba(255,200,150,0.4);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:12px}
+.rwi-insight{max-width:480px;margin:0 auto 14px;padding:16px 20px;background:rgba(68,221,170,0.04);border:1px solid rgba(68,221,170,0.1);border-radius:16px;text-align:left}
+.rwi-insight-icon{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rwi-insight-icon span{font-size:0.68rem;font-family:'Fredoka',sans-serif;font-weight:500;color:rgba(68,221,170,0.7)}
+.rwi-insight-text{font-size:0.85rem;color:rgba(255,255,255,0.7);line-height:1.6}
+.rwi-sci{max-width:480px;margin:12px auto 0;padding:12px 16px;background:rgba(204,94,255,0.04);border:1px solid rgba(204,94,255,0.08);border-radius:12px;text-align:left;font-size:0.72rem;color:rgba(255,255,255,0.45);line-height:1.55}
+.rwi-sci em{color:rgba(204,160,255,0.7);font-style:normal}
+.rwi-mood-label{font-size:0.72rem;color:rgba(255,255,255,0.35);margin:16px 0 8px}
+
+/* Phase 3: Commit — If-Then Builder */
+.rwi-com{text-align:center}
+.rwi-com-label{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.6rem;color:rgba(255,200,150,0.4);letter-spacing:0.2em;text-transform:uppercase;margin-bottom:6px}
+.rwi-com-intro{font-size:0.82rem;color:rgba(255,255,255,0.5);line-height:1.55;margin-bottom:16px;max-width:440px;margin-left:auto;margin-right:auto}
+.rwi-ifthen{max-width:480px;margin:0 auto 16px;padding:18px 20px;background:rgba(255,200,150,0.03);border:1px solid rgba(255,200,150,0.08);border-radius:16px;text-align:left}
+.rwi-ifthen-row{display:flex;align-items:flex-start;gap:10px;margin-bottom:10px}
+.rwi-ifthen-row:last-child{margin-bottom:0}
+.rwi-ifthen-kw{font-family:'Fredoka',sans-serif;font-weight:600;font-size:0.78rem;color:#ffcc88;min-width:38px;padding-top:8px}
+.rwi-ifthen-opts{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.rwi-ift-chip{padding:7px 12px;border:1px solid rgba(255,255,255,0.08);border-radius:12px;background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.55);font-size:0.75rem;cursor:pointer;transition:all .25s;font-family:'Nunito',sans-serif;line-height:1.4}
+.rwi-ift-chip.sel{border-color:rgba(255,200,150,0.3);background:rgba(255,200,150,0.1);color:#ffcc88}
+.rwi-ift-chip:active{transform:scale(0.96)}
+.rwi-preview{max-width:480px;margin:0 auto 16px;padding:14px 18px;background:rgba(68,221,170,0.05);border:1px solid rgba(68,221,170,0.1);border-radius:14px;font-size:0.82rem;color:rgba(255,255,255,0.6);line-height:1.55;text-align:left;min-height:44px;transition:all .3s}
+.rwi-preview strong{color:rgba(68,221,170,0.85);font-weight:600}
+.rwi-diff{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.rwi-diff-tag{padding:5px 14px;border-radius:20px;font-size:0.62rem;font-weight:700;letter-spacing:0.06em;cursor:pointer;transition:all .25s;border:1px solid transparent}
+.rwi-diff-tag.gentle{background:rgba(68,221,170,0.08);color:rgba(136,238,221,0.6);border-color:rgba(68,221,170,0.1)}
+.rwi-diff-tag.moderate{background:rgba(255,204,102,0.08);color:rgba(255,221,136,0.6);border-color:rgba(255,204,102,0.1)}
+.rwi-diff-tag.bold{background:rgba(204,94,255,0.08);color:rgba(221,153,255,0.6);border-color:rgba(204,94,255,0.1)}
+.rwi-diff-tag.sel{transform:scale(1.05)}
+.rwi-diff-tag.gentle.sel{background:rgba(68,221,170,0.18);color:#88eedd;border-color:rgba(68,221,170,0.3)}
+.rwi-diff-tag.moderate.sel{background:rgba(255,204,102,0.18);color:#ffdd88;border-color:rgba(255,204,102,0.3)}
+.rwi-diff-tag.bold.sel{background:rgba(204,94,255,0.18);color:#dd99ff;border-color:rgba(204,94,255,0.3)}
+
+/* Phase 4: Coach + Return */
+.rwi-coach{text-align:center;padding-top:20px}
+.rwi-coach-orb{width:60px;height:60px;border-radius:50%;margin:0 auto 14px;background:radial-gradient(circle at 38% 32%,#fff8e7,#ffc86b,#cc5eff);box-shadow:0 0 40px rgba(255,200,107,0.4),0 0 80px rgba(204,94,255,0.15);animation:orbGlow 3s ease-in-out infinite alternate}
+.rwi-coach-msg{max-width:460px;margin:0 auto 20px;font-size:0.92rem;color:rgba(255,255,255,0.75);line-height:1.7;min-height:40px}
+.rwi-return-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.rwi-badge{display:inline-flex;align-items:center;gap:6px;padding:6px 14px;border-radius:20px;background:rgba(255,200,150,0.06);border:1px solid rgba(255,200,150,0.1);font-size:0.65rem;color:rgba(255,200,150,0.5);font-family:'Fredoka',sans-serif;margin-bottom:8px}
+.rwi-badge em{font-style:normal;color:rgba(255,200,150,0.8)}
+
+/* Phase nav dots */
+.rwi-dots{display:flex;gap:8px;justify-content:center;margin:18px 0 12px}
+.rwi-dot{width:6px;height:6px;border-radius:50%;background:rgba(255,255,255,0.1);transition:all .3s}
+.rwi-dot.active{background:rgba(255,200,150,0.5);transform:scale(1.3)}
+.rwi-dot.done{background:rgba(68,221,170,0.4)}
+
+/* LUMINA CHAT */
+#lum-orb{position:fixed;bottom:24px;right:24px;z-index:500;width:52px;height:52px;border-radius:50%;border:none;cursor:pointer;background:radial-gradient(circle at 38% 32%,#fff8e7,#ffc86b,#cc5eff);box-shadow:0 0 20px rgba(255,200,107,0.4);animation:orbFloat 3s ease-in-out infinite;display:none;transition:opacity .3s}
+#lum-orb.vis{display:block}
+#lum-chat{position:fixed;bottom:88px;right:14px;z-index:510;width:min(92vw,380px);max-height:55vh;background:rgba(10,8,25,0.96);border:1px solid rgba(255,200,150,0.12);border-radius:20px;backdrop-filter:blur(20px);display:none;flex-direction:column;overflow:hidden;box-shadow:0 8px 40px rgba(0,0,0,0.5)}
+#lum-chat.open{display:flex}
+.lc-hd{padding:12px 16px;display:flex;align-items:center;gap:9px;border-bottom:1px solid rgba(255,200,150,0.06);flex-shrink:0}
+.lc-orb{width:22px;height:22px;border-radius:50%;background:radial-gradient(circle at 38% 32%,#fff8e7,#ffc86b,#cc5eff);flex-shrink:0}
+.lc-nm{font-family:'Fredoka',sans-serif;font-weight:500;font-size:0.82rem;color:#ffcc88;flex:1}
+.lc-status{font-size:0.5rem;padding:2px 7px;border-radius:8px;letter-spacing:0.06em}
+.lc-status.ai{background:rgba(68,221,170,0.15);color:#88eedd}
+.lc-status.scripted{background:rgba(255,200,150,0.12);color:#ffcc88}
+.lc-x{width:26px;height:26px;border-radius:50%;border:none;background:rgba(255,255,255,0.06);color:rgba(255,255,255,0.4);font-size:0.9rem;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.lc-msgs{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;min-height:100px;max-height:35vh}
+.lc-m{max-width:88%;font-size:0.82rem;line-height:1.55;padding:9px 13px;border-radius:14px}
+.lc-m.lum{align-self:flex-start;background:rgba(255,200,150,0.06);border:1px solid rgba(255,200,150,0.08);color:rgba(255,255,255,0.8);border-bottom-left-radius:4px}
+.lc-m.usr{align-self:flex-end;background:rgba(255,200,150,0.1);border:1px solid rgba(255,200,150,0.12);color:rgba(255,255,255,0.85);border-bottom-right-radius:4px}
+.lc-typ{display:none;align-self:flex-start;gap:4px;padding:10px 14px}
+.lc-typ.show{display:flex}
+.lc-dot{width:5px;height:5px;border-radius:50%;background:rgba(255,200,150,0.4);animation:typBounce 1.2s ease-in-out infinite}
+.lc-dot:nth-child(2){animation-delay:.2s}.lc-dot:nth-child(3){animation-delay:.4s}
+.lc-sugs{display:flex;flex-wrap:wrap;gap:5px;padding:0 14px 8px}
+.lc-sg{padding:5px 11px;border:1px solid rgba(255,200,150,0.1);border-radius:14px;background:rgba(255,200,150,0.04);color:rgba(255,255,255,0.5);font-size:0.7rem;cursor:pointer;transition:all .3s;font-family:'Nunito',sans-serif}
+.lc-irow{padding:8px 12px;display:flex;gap:7px;border-top:1px solid rgba(255,200,150,0.06);flex-shrink:0}
+.lc-inp{flex:1;padding:8px 12px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);border-radius:18px;color:rgba(255,255,255,0.85);font-family:'Nunito',sans-serif;font-size:0.8rem;outline:none}
+.lc-inp::placeholder{color:rgba(255,255,255,0.2)}
+.lc-send{width:34px;height:34px;border-radius:50%;border:none;cursor:pointer;background:linear-gradient(135deg,#ff8a56,#cc5eff);color:#fff;font-size:0.85rem;display:flex;align-items:center;justify-content:center}
+
+/* MOBILE */
+#joy{position:fixed;bottom:30px;left:28px;z-index:60;width:120px;height:120px;display:none;pointer-events:auto}
+.joy-b{width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,0.06);border:2px solid rgba(255,200,150,0.12);position:relative}
+.joy-t{width:46px;height:46px;border-radius:50%;background:radial-gradient(circle,rgba(255,200,150,0.35),rgba(255,200,150,0.12));border:1px solid rgba(255,200,150,0.25);position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);transition:box-shadow .2s}
+.joy-t.act{box-shadow:0 0 15px rgba(255,200,150,0.3)}
+#cam-btns{position:fixed;bottom:40px;right:20px;z-index:60;display:none;flex-direction:column;gap:10px;pointer-events:auto}
+.cb{width:44px;height:44px;border-radius:50%;background:rgba(255,255,255,0.06);border:1px solid rgba(255,200,150,0.12);color:rgba(255,200,150,0.5);font-size:1.1rem;display:flex;align-items:center;justify-content:center;cursor:pointer}
+#mob-int{position:fixed;bottom:45px;right:76px;z-index:60;display:none;pointer-events:auto;width:50px;height:50px;border-radius:50%;background:linear-gradient(135deg,#ff9a56,#ffcc44);box-shadow:0 0 18px rgba(255,154,86,0.4);color:#fff;font-family:'Fredoka',sans-serif;font-weight:600;font-size:0.72rem;border:none;cursor:pointer;align-items:center;justify-content:center;opacity:0;transition:opacity .3s}
+#mob-int.show{opacity:1;display:flex}
+@media(hover:none)and(pointer:coarse){.ctrl-hint{display:none!important}.rp-ent-desk{display:none}#lum-orb.vis{bottom:90px}}
+.touch-device #joy{display:block!important}
+.touch-device #cam-btns{display:flex!important}
+.touch-device .ctrl-hint{display:none!important}
+.touch-device .rp-ent-desk{display:none}
+.touch-device #lum-orb.vis{bottom:90px}
+
+@keyframes orbFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes orbGlow{0%{box-shadow:0 0 60px rgba(255,200,107,0.5),0 0 120px rgba(204,94,255,0.2)}100%{box-shadow:0 0 80px rgba(255,200,107,0.7),0 0 150px rgba(204,94,255,0.35)}}
+@keyframes blink{50%{opacity:0}}
+@keyframes typBounce{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(-3px)}}
+
+/* DEBUG */
+#dbg{display:none}
+</style>
+</head>
+<body>
+<canvas id="gc"></canvas>
+<div id="dbg"></div>
+
+<!-- LOADING -->
+<div class="ov center opq" id="scr-load" style="display:flex"><h1>InnerWorlds</h1><h2>The Schema Quest</h2><div class="lbar"><div class="lbar-f" id="lbar-f"></div></div></div>
+
+<!-- INTRO -->
+<div class="ov center opq" id="scr-intro"><div class="int-orb"></div><div class="int-name">LUMINA</div><div class="int-text" id="int-tx"></div><button class="bp" id="int-btn" style="opacity:0;transition:opacity .5s">I'm Ready</button></div>
+
+<!-- PATH CHOICE -->
+<!-- DIRECT ASSESSMENT -->
+
+<!-- STORY ASSESSMENT (single screen, content updates in place) -->
+<!-- CHEST POPUP -->
+<div class="ov center dim" id="scr-chest" style="display:none">
+  <div style="font-size:2rem;margin-bottom:8px" id="chest-icon">📦</div>
+  <div class="sl" id="chest-title" style="margin-bottom:8px"></div>
+  <div class="lb" style="max-width:480px;margin-bottom:14px"><div class="lb-h"><div class="lb-o"></div><div class="lb-n" id="chest-speaker">Discovery</div></div><div class="lb-t" id="chest-tx"></div></div>
+  <div id="chest-body" style="max-width:480px;width:100%"></div>
+  <button class="bp" id="chest-close" style="margin-top:14px;display:none">Continue Exploring</button>
+</div>
+
+<!-- DIRECT ASSESSMENT (single screen, content updates in place) -->
+<div class="ov top opq" id="scr-direct">
+  <div class="a-prog"><div class="a-pbar"><div class="a-pfill" id="d-pfill"></div></div><div class="a-pstep" id="d-pstep"></div></div>
+  <div class="assess-content" id="direct-content">
+    <div class="a-phase" id="dr-label"></div>
+    <div class="lb" style="margin-bottom:12px"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="dr-lum"></div></div>
+    <div style="font-size:0.95rem;color:rgba(255,255,255,0.82);margin-bottom:4px;max-width:480px" id="dr-q"></div>
+    <div style="font-size:0.72rem;color:rgba(255,255,255,0.35);margin-bottom:14px" id="dr-sub"></div>
+    <div id="dr-content" style="max-width:480px;width:100%"></div>
+    <button class="bp" id="dr-next" style="display:none;margin-top:14px">Continue</button>
+  </div>
+</div>
+
+<!-- REFLECTION (mid-assessment pause) -->
+<!-- REFLECTION (mid-assessment pause) -->
+<div class="ov center opq" id="scr-refl">
+  <div class="refl-icon" id="refl-i"></div>
+  <div class="lb"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="refl-tx"></div></div>
+  <button class="bs" id="refl-btn" style="margin-top:12px">Continue</button>
+</div>
+
+<!-- JOURNAL (optional, after Through Reflection) -->
+<div class="ov top opq" id="scr-journal" style="padding-top:32px">
+  <div style="max-width:520px;margin:0 auto;width:100%;padding:0 16px">
+    <div style="text-align:center;margin-bottom:18px">
+      <div style="font-size:2rem;margin-bottom:4px">📓</div>
+      <div class="sl" style="margin-bottom:4px">Your Inner Journal</div>
+    </div>
+    <!-- Lumina intro -->
+    <div class="lb" style="margin-bottom:18px"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="jnl-lum"></div></div>
+    <!-- Mood check-in -->
+    <div id="jnl-mood-wrap" style="opacity:0;transition:opacity .4s">
+      <div style="font-size:0.78rem;color:rgba(255,200,150,0.7);font-weight:600;margin-bottom:8px">Right now, I feel...</div>
+      <div id="jnl-moods" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px"></div>
+    </div>
+    <!-- Purpose statement -->
+    <div id="jnl-purpose" style="opacity:0;transition:opacity .4s">
+      <div style="background:rgba(255,200,150,0.04);border:1px solid rgba(255,200,150,0.1);border-radius:12px;padding:12px 14px;margin-bottom:16px">
+        <div style="font-size:0.72rem;color:rgba(255,200,150,0.5);font-weight:600;margin-bottom:4px">Why we're asking</div>
+        <div style="font-size:0.72rem;color:rgba(255,255,255,0.45);line-height:1.55">A specific situation gives us something real to work with. The questions that follow will connect back to what you describe here — and the characters you meet in the realms will carry thought patterns that mirror your own. Research shows that writing about a concrete experience reduces stress more effectively than writing in the abstract.</div>
+      </div>
+      <!-- Open prompt -->
+      <div style="font-size:0.82rem;color:rgba(255,200,150,0.7);margin-bottom:8px;font-weight:600">Describe a recent situation that brought up difficult feelings.</div>
+      <textarea id="jnl-txt" placeholder="Think of a specific moment — a conversation, an interaction, something that happened recently that stuck with you. What happened? How did it make you feel? What went through your mind? Don't worry about spelling or grammar — just describe it as it comes." style="width:100%;min-height:160px;padding:16px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,200,150,0.12);border-radius:14px;color:rgba(255,255,255,0.85);font-family:'Nunito',sans-serif;font-size:0.85rem;line-height:1.65;resize:vertical;outline:none"></textarea>
+      <!-- Progressive disclosure: starter prompts -->
+      <div id="jnl-starters" style="margin-top:8px">
+        <div id="jnl-starter-toggle" style="font-size:0.72rem;color:rgba(255,200,150,0.4);cursor:pointer;text-decoration:underline">Need help getting started?</div>
+        <div id="jnl-starter-list" style="display:none;margin-top:8px;display:none">
+          <div style="font-size:0.68rem;color:rgba(255,255,255,0.35);margin-bottom:6px">Try finishing one of these:</div>
+          <div id="jnl-prompts" style="display:flex;flex-direction:column;gap:4px"></div>
+        </div>
+      </div>
+      <!-- Privacy note -->
+      <div style="font-size:0.65rem;color:rgba(255,255,255,0.2);margin-top:10px">🔒 This stays between you and Lumina. It's not shared, stored on any server, or seen by anyone else.</div>
+      <!-- Actions -->
+      <div style="display:flex;gap:12px;margin-top:18px;justify-content:center;padding-bottom:32px">
+        <button class="bp" id="jnl-save" style="font-size:0.82rem;padding:12px 28px">Save & Continue</button>
+        <button class="bg" id="jnl-skip" style="font-size:0.78rem;padding:10px 22px;opacity:0.5">Skip for Now</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- RESULTS -->
+<div class="ov top opq" id="scr-res">
+  <div class="sl">Your Inner Map</div>
+  <div class="res-title">What Lives Beneath</div>
+  <div id="res-cards"></div>
+  <div class="lb" style="margin-top:14px"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="res-lum"></div></div>
+  <button class="bp" id="res-btn" style="opacity:0;transition:opacity .5s;margin-top:14px">Enter Your World</button>
+</div>
+
+<!-- HUB TRANSITION -->
+<div class="ov center dim" id="scr-htrans">
+  <div style="font-size:2.5rem;margin-bottom:12px" id="htrans-icon">🌍</div>
+  <div class="res-title" id="htrans-title">What Lies Beneath</div>
+  <div class="lb" style="margin-top:14px;max-width:480px"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="htrans-tx"></div></div>
+  <button class="bp" id="htrans-btn" style="opacity:0;transition:opacity .5s;margin-top:16px">Continue</button>
+</div>
+
+<!-- MEDITATION ZONE -->
+<div class="ov center opq" id="scr-meditate" style="display:none">
+  <div id="med-scene-wrap" style="width:100%;height:100%;position:absolute;top:0;left:0;z-index:0"></div>
+  <div style="position:relative;z-index:1;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;padding:20px">
+    <!-- Intro / Pattern Select -->
+    <div id="med-intro" style="text-align:center;pointer-events:auto;max-width:460px">
+      <div style="font-size:2rem;margin-bottom:6px">🌿</div>
+      <div class="res-title" style="margin-bottom:6px;font-size:1.1rem">The Breathing Garden</div>
+      <div class="lb" style="margin-bottom:14px"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="med-lum"></div></div>
+      <div id="med-patterns" style="display:flex;flex-direction:column;gap:8px;opacity:0;transition:opacity .4s">
+        <button class="bp med-pat" data-pat="sigh" style="text-align:left;padding:12px 16px"><span style="font-weight:700">Cyclic Sigh</span><br><span style="font-size:0.7rem;opacity:0.5">Double inhale + long exhale · Best for calming · Stanford validated</span></button>
+        <button class="bp med-pat" data-pat="box" style="text-align:left;padding:12px 16px;background:rgba(255,200,150,0.06);border:1px solid rgba(255,200,150,0.15)"><span style="font-weight:700">Box Breathing</span><br><span style="font-size:0.7rem;opacity:0.5">4-4-4-4 rhythm · Focus & grounding · Used by Navy SEALs</span></button>
+        <button class="bp med-pat" data-pat="coherence" style="text-align:left;padding:12px 16px;background:rgba(255,200,150,0.06);border:1px solid rgba(255,200,150,0.15)"><span style="font-weight:700">Coherence Breathing</span><br><span style="font-size:0.7rem;opacity:0.5">5.5 seconds in, 5.5 out · Best for heart rate balance</span></button>
+      </div>
+    </div>
+    <!-- Active Session -->
+    <div id="med-active" style="display:none;text-align:center;width:100%">
+      <div id="med-phase" style="font-size:1.4rem;font-weight:700;color:rgba(255,220,180,0.9);margin-bottom:4px;text-shadow:0 0 20px rgba(255,180,100,0.3)">Breathe In</div>
+      <div id="med-count" style="font-size:0.8rem;color:rgba(255,255,255,0.35);margin-bottom:8px"></div>
+      <div id="med-timer" style="font-size:0.68rem;color:rgba(255,255,255,0.2)"></div>
+    </div>
+    <!-- Completion -->
+    <div id="med-done" style="display:none;text-align:center;pointer-events:auto;max-width:440px">
+      <div style="font-size:2rem;margin-bottom:8px">✨</div>
+      <div class="res-title" style="margin-bottom:8px;font-size:1rem">Well Done</div>
+      <div id="med-fact" style="font-size:0.78rem;color:rgba(255,255,255,0.55);line-height:1.55;margin-bottom:14px"></div>
+      <div id="med-src" style="font-size:0.65rem;color:rgba(255,255,255,0.25);font-style:italic;margin-bottom:16px"></div>
+      <button class="bp" id="med-close-btn">Return to Crossroads</button>
+    </div>
+  </div>
+  <button id="med-exit" style="position:absolute;top:16px;right:16px;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.12);border-radius:50%;width:36px;height:36px;color:rgba(255,255,255,0.4);font-size:1rem;cursor:pointer;z-index:2">✕</button>
+</div>
+
+<!-- SIGNBOARD POPUP -->
+<div class="ov center dim" id="scr-sign" style="display:none">
+  <div style="font-size:1.8rem;margin-bottom:6px">🪧</div>
+  <div class="res-title" style="margin-bottom:14px;font-size:1.1rem">Realm Signboard</div>
+  <div id="sign-body" style="max-width:440px;width:100%;text-align:left"></div>
+  <button class="bp" id="sign-close" style="margin-top:16px">Continue Exploring</button>
+</div>
+
+<!-- HUB WELCOME -->
+<div class="ov center dim" id="scr-hubwelcome" style="display:none">
+  <div style="font-size:2.2rem;margin-bottom:6px">✨</div>
+  <div class="res-title" style="margin-bottom:12px">The Crossroads</div>
+  <div class="lb" style="max-width:500px;margin-bottom:14px"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="hw-tx"></div></div>
+  <div id="hw-controls" style="max-width:500px;width:100%;opacity:0;transition:opacity .4s">
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,200,150,0.1);border-radius:12px;padding:10px 12px">
+        <div style="font-size:0.72rem;color:rgba(255,200,150,0.7);font-weight:600;margin-bottom:4px">Desktop</div>
+        <div style="font-size:0.72rem;color:rgba(255,255,255,0.5);line-height:1.5">WASD or arrows to move<br>Q/E to rotate camera<br>Scroll to zoom<br>F or click to interact</div>
+      </div>
+      <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,200,150,0.1);border-radius:12px;padding:10px 12px">
+        <div style="font-size:0.72rem;color:rgba(255,200,150,0.7);font-weight:600;margin-bottom:4px">Mobile</div>
+        <div style="font-size:0.72rem;color:rgba(255,255,255,0.5);line-height:1.5">Joystick to move<br>L/R arrows to rotate<br>Tap characters & chests<br>Golden orb = Lumina chat</div>
+      </div>
+    </div>
+    <div style="font-size:0.68rem;color:rgba(255,255,255,0.3);margin-bottom:14px">Look for glowing chests and the signboard as you explore.</div>
+  </div>
+  <button class="bp" id="hw-btn" style="opacity:0;transition:opacity .4s">Begin Exploring</button>
+</div>
+
+<!-- HUD -->
+<div id="hud"><div class="hud-t"><div><div class="hud-title" id="hud-t">INNERWORLDS</div><div class="hud-sub" id="hud-s">The Crossroads</div></div><div class="hb-bar"><div class="hb-out"><div class="hb-fl" id="hb-fl"></div></div><div class="hb-pct" id="hb-pct">0%</div></div></div><div class="hud-b"><div class="rp" id="rp"><div class="rp-nm" id="rp-nm"></div><div class="rp-sc" id="rp-sc"></div><button class="rp-ent rp-ent-desk" id="rp-ent-btn">Enter Realm</button></div><div class="ctrl-hint">WASD move · Q/E rotate · Scroll zoom · F interact</div></div></div>
+
+<!-- DIALOGUE -->
+<div id="dlg"><div class="dlg-nm" id="dlg-nm">Maren</div><div class="dlg-tx" id="dlg-tx"></div><div class="dlg-acts" id="dlg-acts"></div></div>
+
+<!-- BATTLE -->
+<div id="rf-panel"><div class="rf-hdr">Cognitive Reframing</div><div class="rf-bub" id="rf-bub"><div class="rf-lbl" id="rf-lbl">Distorted Thought</div><div class="rf-txt" id="rf-txt"></div></div><div class="rf-prompt" id="rf-prompt">Which response helps reframe this thought?</div><div class="rf-ch-wrap" id="rf-ch"></div><div class="rf-fb" id="rf-fb"><div class="rf-fbt" id="rf-fbt"></div><div class="rf-fb-acts" id="rf-fb-acts"></div></div></div>
+
+<!-- BRIDGE -->
+<div class="bn" id="bn"><div class="bn-i">🌉</div><div class="bn-t">A Bridge Forms</div><div class="bn-s" id="bn-s"></div><button class="bg" id="bn-b">I'm Ready</button></div>
+
+<!-- COACHING -->
+<div class="ov center dim" id="scr-coach"><div class="sl">Lumina Reflects</div><div class="lb"><div class="lb-h"><div class="lb-o"></div><div class="lb-n">Lumina</div></div><div class="lb-t" id="coach-tx"></div></div><button class="bp" id="coach-btn" style="opacity:0;transition:opacity .5s">Bridge to the Real World</button></div>
+
+<!-- REAL WORLD INTEGRATION — 4-PHASE SYSTEM -->
+<div class="ov top opq" id="scr-rwi">
+  <div class="rwi-dots" id="rwi-dots"><div class="rwi-dot active"></div><div class="rwi-dot"></div><div class="rwi-dot"></div><div class="rwi-dot"></div></div>
+  <div class="rwi-phases" id="rwi-phases">
+    <!-- Phase 1: Celebrate -->
+    <div class="rwi-phase active" id="rwi-p1">
+      <div class="rwi-cel">
+        <div class="rwi-cel-icon" id="rwi-cel-icon">🌿</div>
+        <div class="rwi-cel-title" id="rwi-cel-title">Bridge Built</div>
+        <div class="rwi-cel-sub" id="rwi-cel-sub"></div>
+        <div class="rwi-cel-stat" id="rwi-cel-stat"></div>
+      </div>
+      <button class="bp" id="rwi-p1-btn" style="margin-top:20px">See What You Learned</button>
+    </div>
+    <!-- Phase 2: Reflect -->
+    <div class="rwi-phase" id="rwi-p2">
+      <div class="rwi-ref">
+        <div class="rwi-ref-label">What This Realm Taught You</div>
+        <div id="rwi-insights"></div>
+        <div class="rwi-sci" id="rwi-sci"></div>
+        <div class="rwi-mood-label">How are you feeling right now?</div>
+        <div class="ck-row" id="rwi-mood-row"></div>
+        <div id="rwi-mood-resp" style="max-width:480px;font-size:0.78rem;color:rgba(255,255,255,0.4);min-height:16px;margin:8px auto 0"></div>
+      </div>
+      <button class="bp" id="rwi-p2-btn" style="margin-top:16px;opacity:0.3;pointer-events:none">Take This Into the Real World</button>
+    </div>
+    <!-- Phase 3: Commit (If-Then Builder) -->
+    <div class="rwi-phase" id="rwi-p3">
+      <div class="rwi-com">
+        <div class="rwi-com-label">Your Real-World Experiment</div>
+        <div class="rwi-com-intro" id="rwi-com-intro"></div>
+        <div class="rwi-diff" id="rwi-diff"></div>
+        <div class="rwi-ifthen" id="rwi-ifthen">
+          <div class="rwi-ifthen-row"><div class="rwi-ifthen-kw">If...</div><div class="rwi-ifthen-opts" id="rwi-if-opts"></div></div>
+          <div class="rwi-ifthen-row"><div class="rwi-ifthen-kw">Then...</div><div class="rwi-ifthen-opts" id="rwi-then-opts"></div></div>
+        </div>
+        <div class="rwi-preview" id="rwi-preview">Select a situation and an action to build your plan.</div>
+      </div>
+      <button class="bg" id="rwi-p3-btn" style="margin-top:12px;opacity:0.3;pointer-events:none">I Commit to This</button>
+      <button class="bs" id="rwi-p3-skip" style="margin-top:8px">Skip for now</button>
+    </div>
+    <!-- Phase 4: Coach Statement + Return -->
+    <div class="rwi-phase" id="rwi-p4">
+      <div class="rwi-coach">
+        <div class="rwi-coach-orb"></div>
+        <div class="sl">Lumina</div>
+        <div class="rwi-coach-msg" id="rwi-coach-msg"></div>
+        <div class="rwi-badge" id="rwi-badge"></div>
+        <div class="rwi-return-wrap">
+          <button class="bp" id="rwi-return-btn">Return to The Crossroads</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="rwi-confetti" id="rwi-confetti"></div>
+
+<!-- EXIT BUTTON + CONFIRM -->
+<button class="exit-btn" id="exit-btn">✕</button>
+<div class="exit-confirm" id="exit-confirm" style="display:none">
+  <div class="exit-box">
+    <h3 id="exit-title">Leave InnerWorlds?</h3>
+    <p id="exit-desc">Your progress is saved. You can return anytime.</p>
+    <div class="exit-acts">
+      <button class="bs" id="exit-stay">Stay</button>
+      <button class="bp" id="exit-go" style="padding:10px 22px;font-size:0.8rem">Leave</button>
+    </div>
+  </div>
+</div>
+
+<!-- MOBILE -->
+<div id="joy"><div class="joy-b" id="jb"><div class="joy-t" id="jt"></div></div></div>
+<div id="cam-btns"><button class="cb" id="cl">↺</button><button class="cb" id="cr">↻</button></div>
+<button id="mob-int">Talk</button>
+
+<!-- LUMINA CHAT -->
+<button id="lum-orb"></button>
+<div id="lum-chat">
+  <div class="lc-hd"><div class="lc-orb"></div><div class="lc-nm">Lumina</div><div class="lc-status" id="lc-st"></div><button class="lc-x" id="lc-close">✕</button></div>
+  <div class="lc-msgs" id="lc-msgs"><div class="lc-typ" id="lc-typ"><div class="lc-dot"></div><div class="lc-dot"></div><div class="lc-dot"></div></div></div>
+  <div class="lc-sugs" id="lc-sugs"></div>
+  <div class="lc-irow"><input class="lc-inp" id="lc-inp" placeholder="Talk to Lumina..." /><button class="lc-send" id="lc-send-btn">→</button></div>
+</div>
+
+<script>
+window.onerror=function(m,s,l){var d=document.getElementById('dbg');if(d)d.textContent='ERR L'+l+': '+m;return false};
+// Detect touch device (multiple methods for webview compatibility)
+var isTouchDevice='ontouchstart' in window || navigator.maxTouchPoints>0 || window.matchMedia('(pointer:coarse)').matches;
+if(isTouchDevice)document.body.classList.add('touch-device');
+window.addEventListener('touchstart',function onFirstTouch(){document.body.classList.add('touch-device');window.removeEventListener('touchstart',onFirstTouch)},{passive:true});
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ============================================================
+// DEBUG + STATE
+// ============================================================
+function dbg(m){}
+const S={phase:'loading',scores:{abandonment:0,mistrust:0,isolation:0,failure:0,subjugation:0},primary:'abandonment',heal:0,gameOn:false,inDlg:false,inBattle:false,bPhase:0,resolve:100,grip:100,path:null};
+const SCHEMA={
+  abandonment:{icon:'🌫️',name:"Don't Leave Me",realm:'Drifting Meadows',bar:'#ff9a56'},
+  mistrust:{icon:'🎭',name:"Can't Trust This",realm:'Lantern Garden',bar:'#56e8a0'},
+  isolation:{icon:'🫥',name:"I Don't Belong",realm:'Constellation Coast',bar:'#56b4ff'},
+  failure:{icon:'📏',name:"Never Enough",realm:'Unfinished Workshop',bar:'#ffcc56'},
+  subjugation:{icon:'🤐',name:"I'll Just Go Along",realm:'Quiet Canopy',bar:'#cc6bff'}
+};
+
+// ============================================================
+// OVERLAY SYSTEM - simple show/hide with display
+// ============================================================
+function showOv(id){
+  const e=document.getElementById(id);
+  e.style.display='flex';
+  e.style.opacity='0';
+  void e.offsetHeight;
+  e.style.transition='opacity 0.25s ease';
+  e.style.opacity='1';
+  dbg('show:'+id);
+}
+function hideOv(id,cb){
+  const e=document.getElementById(id);
+  e.style.transition='opacity 0.25s ease';
+  e.style.opacity='0';
+  setTimeout(()=>{e.style.display='none';if(cb)cb()},250);
+}
+
+// ============================================================
+// TYPING
+// ============================================================
+let typeT=null;
+function typeIn(el,text,cb){
+  var i=0;el.innerHTML='';clearInterval(typeT);
+  var done=false;
+  function finish(){if(done)return;done=true;clearInterval(typeT);el.textContent=text;el.removeEventListener('click',finish);if(cb)cb()}
+  el.style.cursor='pointer';el.addEventListener('click',finish);
+  typeT=setInterval(function(){
+    if(i<text.length){el.textContent=text.substring(0,++i)}
+    else finish()
+  },4);
+}
+
+// ============================================================
+// INTRO
+// ============================================================
+const INTRO=["I’m Lumina — your companion through this journey. Before we explore, I want to learn about you. Not facts — patterns. The invisible scripts that shape how you move through the world."]
+let intIdx=0;
+
+function startIntro(){
+  S.phase='intro';
+  hideOv('scr-load',()=>{
+    showOv('scr-intro');
+    setTimeout(()=>typeIn(document.getElementById('int-tx'),INTRO[0],()=>{document.getElementById('int-btn').style.opacity='1'}),150);
+  });
+}
+
+document.getElementById('int-btn').addEventListener('click',function(){
+  intIdx++;document.getElementById('int-btn').style.opacity='0';
+  if(intIdx<INTRO.length){
+    typeIn(document.getElementById('int-tx'),INTRO[intIdx],()=>{
+      document.getElementById('int-btn').style.opacity='1';
+      if(intIdx===INTRO.length-1)document.getElementById('int-btn').textContent="I'm Ready";
+    });
+  } else {
+    hideOv('scr-intro',showJournal);
+  }
+});
+
+// ============================================================
+
+// ============================================================
+// STORY PATH (10 scenarios) - UPDATES IN PLACE, NO OVERLAY CYCLING
+// ============================================================
+// ============================================================
+// TREASURE CHESTS — scenarios + science knowledge per realm
+// ============================================================
+var CHEST_DATA={
+abandonment:{
+  chests:[
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"You've been spending time with someone new. Things have been going well. Then one evening, they don't respond to a message.",question:"What's your first instinct?",options:[{text:"They're probably just busy.",schemas:{}},{text:"They've lost interest. I should've known.",schemas:{abandonment:2}},{text:"Maybe I said something wrong.",schemas:{abandonment:1,failure:1}},{text:"It's fine. I'm used to being on my own.",schemas:{isolation:2}}]},
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"Someone new does something surprisingly kind for you. No strings attached.",question:"The thought behind your eyes?",options:[{text:"This is lovely. Good people exist.",schemas:{}},{text:"What do they want?",schemas:{mistrust:2}},{text:"I feel grateful but anxious \u2014 now I owe them.",schemas:{subjugation:1,failure:1}},{text:"Comfort is how you get hurt when they leave.",schemas:{abandonment:2}}]},
+    {type:'knowledge',icon:'🧠',title:'The Science of Connection',fact:"Research by Dr. John Bowlby found that our attachment style \u2014 formed in the first 2 years of life \u2014 shapes how we experience every relationship afterward. The good news? Neuroscience shows these patterns can be rewired at any age through new relational experiences.",source:"Bowlby, Attachment Theory (1969)"},
+    {type:'knowledge',icon:'🔬',title:'Your Brain on Rejection',fact:"Brain imaging studies show that social rejection activates the same neural pathways as physical pain \u2014 the anterior cingulate cortex lights up identically. This means the pain of being left isn't 'in your head' \u2014 it's as real as a broken bone to your brain.",source:"Eisenberger et al., Science (2003)"}
+  ]},
+mistrust:{
+  chests:[
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"A close friend asks you to hold onto something important. When they return, they double-check you still have it \u2014 then apologize for asking.",question:"What runs through your mind?",options:[{text:"They were just being responsible.",schemas:{}},{text:"They didn't trust me with it.",schemas:{mistrust:1,failure:1}},{text:"I feel hurt that they checked. Am I unreliable?",schemas:{failure:2}},{text:"People don't really trust each other.",schemas:{mistrust:2}}]},
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"You confide something personal. A week later, a mutual acquaintance seems to know about it.",question:"Your gut reaction?",options:[{text:"There could be another explanation. I'll ask.",schemas:{}},{text:"I knew I shouldn't have said anything.",schemas:{mistrust:2}},{text:"I feel exposed and ashamed.",schemas:{mistrust:1,failure:1}},{text:"This is why I keep things to myself.",schemas:{mistrust:1,isolation:1}}]},
+    {type:'knowledge',icon:'🧠',title:'The Neuroscience of Trust',fact:"Trust is regulated by oxytocin, but trauma literally changes how much your brain produces. People with early betrayal experiences show lower baseline oxytocin \u2014 their brains learned that bonding chemicals are dangerous. Therapy and safe relationships can gradually restore this.",source:"Baumgartner et al., Neuron (2008)"},
+    {type:'knowledge',icon:'🔬',title:'Hypervigilance is Expensive',fact:"Studies show that people with trust wounds spend up to 3x more cognitive energy scanning social situations for threat. This 'threat detection mode' is exhausting \u2014 it's why being around people can feel so draining even when nothing bad happens.",source:"Beck, Cognitive Therapy (1979)"}
+  ]},
+isolation:{
+  chests:[
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"You walk into a gathering where you only know one person. That person is deep in conversation across the room.",question:"What happens inside you?",options:[{text:"I take a breath and introduce myself.",schemas:{}},{text:"Everyone here already belongs. I'm the outsider.",schemas:{isolation:2}},{text:"Without my one person, I feel unanchored.",schemas:{abandonment:2}},{text:"I stay quiet. I won't push myself on anyone.",schemas:{subjugation:1,isolation:1}}]},
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"Colleagues are planning an outing. Nobody directly invites you. Later, one says, 'Oh, you should come too if you want!'",question:"What do you take away?",options:[{text:"They want me there.",schemas:{}},{text:"I'm an afterthought. They only mentioned it to be polite.",schemas:{isolation:2}},{text:"I'll go, but I'll feel like I'm intruding.",schemas:{isolation:1,subjugation:1}},{text:"I don't want to get close to people who could disappear.",schemas:{abandonment:1,mistrust:1}}]},
+    {type:'knowledge',icon:'🧠',title:'Loneliness Rewires the Brain',fact:"Chronic loneliness triggers the same inflammatory response as a physical wound. UCLA research found that feeling socially isolated increases expression of genes related to inflammation by 209%. Your body literally treats loneliness as a threat to survival.",source:"Cole et al., Genome Biology (2007)"},
+    {type:'knowledge',icon:'🔬',title:'The Belonging Paradox',fact:"People who feel they don't belong actually tend to be more empathetic and observant than average \u2014 they've spent years reading social cues from the outside. This 'outsider superpower' is exactly what makes them valuable in groups, if they can get past the door.",source:"Cacioppo, Loneliness (2008)"}
+  ]},
+failure:{
+  chests:[
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"You've poured weeks into a project you cared about. The response is lukewarm.",question:"What story do you tell yourself?",options:[{text:"Not my best work, but I'll learn.",schemas:{}},{text:"I always fall short when it matters.",schemas:{failure:2}},{text:"They don't understand what I was going for.",schemas:{mistrust:1,isolation:1}},{text:"I should've let someone else present it.",schemas:{subjugation:1,failure:1}}]},
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"Someone you respect gives you a genuine, specific compliment.",question:"Your honest internal reaction?",options:[{text:"That feels great. I'm glad my work showed.",schemas:{}},{text:"They probably say that to everyone.",schemas:{failure:1,mistrust:1}},{text:"I feel uncomfortable. I can't sit with praise.",schemas:{failure:2}},{text:"I wonder what they'll want in return.",schemas:{mistrust:2}}]},
+    {type:'knowledge',icon:'🧠',title:'The Negativity Bias',fact:"Your brain remembers failures 5x more vividly than successes \u2014 this is called negativity bias. Evolutionarily, remembering the poisonous berry mattered more than the sweet one. But in modern life, this wiring makes us experts at cataloging our failures while dismissing our wins.",source:"Baumeister et al., Review of General Psychology (2001)"},
+    {type:'knowledge',icon:'🔬',title:'Perfectionism and the Brain',fact:"Perfectionism activates the brain's error-detection system (the anterior cingulate cortex) on overdrive. fMRI studies show perfectionists' brains literally cannot stop scanning for mistakes \u2014 even in work others rate as excellent. The critic isn't a choice; it's a neural habit.",source:"Shafran et al., Clinical Psychology Review (2002)"}
+  ]},
+subjugation:{
+  chests:[
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"In a meeting, someone takes credit for your idea. Others nod along.",question:"What do you do?",options:[{text:"I speak up calmly.",schemas:{}},{text:"I stay quiet. It's not worth the conflict.",schemas:{subjugation:2}},{text:"I feel anger but swallow it.",schemas:{subjugation:1,failure:1}},{text:"People always take from me. What's the point?",schemas:{subjugation:1,abandonment:1}}]},
+    {type:'scenario',icon:'📖',title:'A Story for You',narrative:"A friend asks you to help them move this weekend. You already had quiet plans that mattered to you.",question:"How do you handle it?",options:[{text:"I'm honest: 'I have plans.'",schemas:{}},{text:"I cancel my plans. Their need is more important.",schemas:{subjugation:2}},{text:"I say yes but resent it the whole day.",schemas:{subjugation:1,isolation:1}},{text:"I help, then feel abandoned because they won't return the favor.",schemas:{abandonment:1,subjugation:1}}]},
+    {type:'knowledge',icon:'🧠',title:'The Cost of Silence',fact:"Research shows that chronically suppressing your needs increases cortisol by 30% and is linked to higher rates of depression, autoimmune disorders, and chronic fatigue. Your body keeps score of every swallowed word \u2014 the throat tension, the jaw clenching, the stomach knots.",source:"Pennebaker, Opening Up (1997)"},
+    {type:'knowledge',icon:'🔬',title:'Boundaries Build Relationships',fact:"Counter-intuitively, studies show that people who set clear boundaries have stronger, longer-lasting relationships than people-pleasers. Relationships built on authenticity survive; relationships built on compliance eventually collapse under resentment.",source:"Brown, Daring Greatly (2012)"}
+  ]}
+};
+
+var chestMeshes=[],activeChest=null;
+
+function addChestsToRealm(rk){
+  chestMeshes=[];var cd=CHEST_DATA[rk];if(!cd)return;
+  var rp=realmProgress[rk];if(!rp.opened)rp.opened=[];
+  // Place chests on outer islands (1-4)
+  cd.chests.forEach(function(ch,i){
+    var isl=ISD_LAYOUT[1+(i%4)];var ang=(i%2)*Math.PI*0.4+0.3;
+    var cx=isl.x+Math.cos(ang)*(isl.r*0.5),cz=isl.z+Math.sin(ang)*(isl.r*0.5);
+    var opened=rp.opened.indexOf(i)!==-1;
+    var g=new THREE.Group();
+    // Box
+    var box=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.4),new THREE.MeshStandardMaterial({color:opened?0x665533:0xddaa33,metalness:opened?0.1:0.4,roughness:opened?0.8:0.3}));
+    box.position.y=0.2;g.add(box);
+    // Lid
+    var lid=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.08,0.44),new THREE.MeshStandardMaterial({color:opened?0x554422:0xeebb44,metalness:opened?0.1:0.5,roughness:0.3}));
+    lid.position.y=opened?0.5:0.42;if(opened)lid.rotation.x=-0.8;g.add(lid);
+    // Glow
+    if(!opened){var gl=new THREE.PointLight(0xffcc44,0.8,5);gl.position.y=0.6;g.add(gl);
+      var spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,6,4),new THREE.MeshStandardMaterial({color:0xffee88,emissive:0xffcc44,emissiveIntensity:1,transparent:true,opacity:0.7}));spark.position.y=0.7;g.add(spark)}
+    g.position.set(cx,isl.h+0.1,cz);
+    g.userData={chestIdx:i,chestData:ch,opened:opened};
+    realmScene.add(g);chestMeshes.push(g);
+  });
+}
+
+function openChest(chestG){
+  if(!curRealm||chestG.userData.opened)return;
+  activeChest=chestG;S.inDlg=true;
+  var ch=chestG.userData.chestData;var idx=chestG.userData.chestIdx;
+  // Mark opened
+  chestG.userData.opened=true;var rp=realmProgress[curRealm];if(!rp.opened)rp.opened=[];rp.opened.push(idx);
+  // Visual: open lid, dim glow
+  if(chestG.children[1])chestG.children[1].rotation.x=-0.8;
+  if(chestG.children[1])chestG.children[1].position.y=0.5;
+  if(chestG.children[0])chestG.children[0].material.color.setHex(0x665533);
+  if(chestG.children[2])chestG.children[2].intensity=0;
+  if(chestG.children[3])chestG.children[3].visible=false;
+  // Show popup
+  var panel=document.getElementById('scr-chest');
+  document.getElementById('chest-icon').textContent=ch.icon||'📦';
+  document.getElementById('chest-title').textContent=ch.title;
+  document.getElementById('chest-close').style.display='none';
+  var body=document.getElementById('chest-body');body.innerHTML='';
+  if(ch.type==='scenario'){
+    document.getElementById('chest-speaker').textContent='A Memory';
+    typeIn(document.getElementById('chest-tx'),ch.narrative,function(){
+      var qd=document.createElement('div');qd.style.cssText='font-size:0.92rem;color:rgba(255,200,150,0.9);margin:12px 0 10px;font-weight:600';qd.textContent=ch.question;body.appendChild(qd);
+      ch.options.forEach(function(o){
+        var b=document.createElement('button');b.className='opt-btn';b.textContent=o.text;
+        b.addEventListener('click',function(){
+          Object.entries(o.schemas).forEach(function(kv){S.scores[kv[0]]+=kv[1]});
+          body.querySelectorAll('.opt-btn').forEach(function(x){x.classList.remove('sel');x.style.pointerEvents='none'});b.classList.add('sel');
+          document.getElementById('chest-close').style.display='inline-block';
+        });body.appendChild(b)});
+    });
+  }else{
+    document.getElementById('chest-speaker').textContent='Did You Know?';
+    typeIn(document.getElementById('chest-tx'),ch.fact,function(){
+      var src=document.createElement('div');src.style.cssText='font-size:0.68rem;color:rgba(255,255,255,0.3);margin-top:10px;font-style:italic';src.textContent=ch.source;body.appendChild(src);
+      document.getElementById('chest-close').style.display='inline-block';
+    });
+  }
+  showOv('scr-chest');
+}
+
+document.getElementById('chest-close').addEventListener('click',function(){
+  hideOv('scr-chest',function(){S.inDlg=false;activeChest=null});
+});
+
+// ============================================================
+// DIRECT PATH (8 steps) - UPDATES IN PLACE
+// ============================================================
+const DSTEPS=[
+  {label:'Step 1 of 7 · Intensity',lumina:"Thinking about what you just wrote...",question:"When those feelings hit, how intense do they get?",sub:"0 = barely noticeable · 100 = overwhelming",type:'slider',min:0,max:100,def:50,scoring:function(v){if(v>=75){var t=Object.entries(S.scores).sort(function(a,b){return b[1]-a[1]}).slice(0,2);t.forEach(function(x){S.scores[x[0]]+=2})}}},
+  {label:'Step 2 of 7 · Body',lumina:"When that situation comes up, your body reacts before your mind does.",question:"Where do you feel it most?",sub:"Select all that apply",type:'bodymap',zones:[{icon:'🧠',label:'Head',schemas:{mistrust:1}},{icon:'💬',label:'Throat/Jaw',schemas:{subjugation:2}},{icon:'💗',label:'Chest',schemas:{abandonment:1,isolation:1}},{icon:'🌀',label:'Stomach',schemas:{failure:1,mistrust:1}},{icon:'💪',label:'Shoulders',schemas:{subjugation:1}},{icon:'✋',label:'Hands',schemas:{abandonment:1}},{icon:'🫥',label:'Nowhere/Numb',schemas:{isolation:1}},{icon:'⚡',label:'Everywhere',schemas:{abandonment:1,failure:1}}]},
+  {label:'Step 3 of 7 · Triggers',lumina:"What you described — it probably doesn't come out of nowhere.",question:"Which of these situations bring up similar feelings?",sub:"Choose 1-2 that hit hardest",type:'chips',max:2,options:[{text:'Rejection or being left out',schemas:{abandonment:2}},{text:'Being criticized',schemas:{failure:2}},{text:'Being alone with my thoughts',schemas:{isolation:2}},{text:'Feeling controlled or trapped',schemas:{subjugation:2}},{text:'Failing or falling short',schemas:{failure:2}},{text:'Being ignored or unseen',schemas:{isolation:1,abandonment:1}},{text:'Conflict with someone close',schemas:{mistrust:1,abandonment:1}},{text:'Comparing myself to others',schemas:{failure:1,isolation:1}}]},
+  {label:'Step 4 of 7 · Core Belief',lumina:"Underneath what you shared — there's usually a deeper thought driving it.",question:"Which of these sounds most like your inner voice in those moments?",sub:"Not what you know logically — what it feels like",type:'options',options:[{text:"People will eventually leave me.",schemas:{abandonment:2}},{text:"I can't trust anyone to truly have my back.",schemas:{mistrust:2}},{text:"I'm fundamentally different from everyone else.",schemas:{isolation:2}},{text:"I'm not good enough.",schemas:{failure:2}},{text:"My needs don't matter as much as others'.",schemas:{subjugation:2}},{text:"None of these really fit me.",schemas:{}}]},
+  {label:'Step 5 of 7 · Conviction',lumina:"That thought you just identified...",question:"When you're in that situation, how true does it feel — in your gut?",sub:"0 = not true at all · 100 = feels completely true",type:'slider',min:0,max:100,def:50,scoring:function(v){if(v>=70){var t=Object.entries(S.scores).sort(function(a,b){return b[1]-a[1]})[0];if(t)S.scores[t[0]]+=2}}},
+  {label:'Step 6 of 7 · Pattern',lumina:"Feelings like the ones you wrote about — they usually have a history.",question:"How long have you carried this?",sub:"",type:'options',options:[{text:"As far back as I can remember",schemas:{},special:'long'},{text:"Years now",schemas:{},special:'freq'},{text:"Only recently",schemas:{}},{text:"First time I'm noticing it",schemas:{}}]},
+  {label:'Step 7 of 7 · Coping',lumina:"Last one. When that situation plays out...",question:"What do you usually do?",sub:"Choose up to 2",type:'chips',max:2,options:[{text:'Withdraw / pull away',schemas:{isolation:1,abandonment:1}},{text:'People-please / over-give',schemas:{subjugation:2}},{text:'Push through / overwork',schemas:{failure:1}},{text:'Avoid / numb out',schemas:{isolation:1}},{text:'Get angry / push back',schemas:{mistrust:1}},{text:'Cling / seek reassurance',schemas:{abandonment:2}},{text:'Analyze obsessively',schemas:{mistrust:1,failure:1}},{text:'Accept and process',schemas:{}}]}
+];
+
+let drIdx=0,drRefl=false;
+
+function initDirect(){drIdx=0;drRefl=false;S.path='direct';showOv('scr-direct');setTimeout(()=>loadDr(),120)}
+
+function loadDr(){
+  if(drIdx>=DSTEPS.length){hideOv('scr-direct',showResults);return}
+  if(drIdx===4&&!drRefl){drRefl=true;hideOv('scr-direct',()=>{showRefl({icon:'🌿',text:"You're past halfway. Notice how what you wrote connects to these patterns? That's your inner world taking shape."},()=>{showOv('scr-direct');setTimeout(()=>loadDr(),120)})});return}
+  var st=DSTEPS[drIdx];
+  document.getElementById('d-pfill').style.width=(drIdx/DSTEPS.length*100)+'%';
+  document.getElementById('d-pstep').textContent=(drIdx+1)+' / '+DSTEPS.length;
+  document.getElementById('dr-label').textContent=st.label;
+  document.getElementById('dr-q').textContent=st.question;
+  document.getElementById('dr-sub').textContent=st.sub;
+  document.getElementById('dr-next').style.display='none';
+  var ct=document.getElementById('dr-content');ct.innerHTML='';ct._sl=null;ct._st=null;
+  document.getElementById('scr-direct').scrollTop=0;
+  typeIn(document.getElementById('dr-lum'),st.lumina,function(){renderDrContent(st,ct)});
+  dbg('direct '+(drIdx+1)+'/'+DSTEPS.length);
+}
+
+function renderDrContent(st,ct){
+  var nb=document.getElementById('dr-next'),sel=[];
+  if(st.type==='options'){
+    var l=document.createElement('div');l.className='opt-list';var prev=null;
+    st.options.forEach(function(o,i){var b=document.createElement('button');b.className='opt-btn';b.textContent=o.text;
+      b.addEventListener('click',function(){
+        if(prev)Object.entries(prev.schemas).forEach(function(x){S.scores[x[0]]-=x[1]});prev=o;sel=[o];
+        Object.entries(o.schemas).forEach(function(x){S.scores[x[0]]+=x[1]});
+        if(o.special==='long'){Object.entries(S.scores).sort(function(a,b){return b[1]-a[1]}).slice(0,2).forEach(function(x){S.scores[x[0]]+=2})}
+        if(o.special==='freq'){var t=Object.entries(S.scores).sort(function(a,b){return b[1]-a[1]})[0];if(t)S.scores[t[0]]+=1}
+        l.querySelectorAll('.opt-btn').forEach(function(bb,j){bb.classList.toggle('sel',j===i)});nb.style.display='inline-block'});l.appendChild(b)});ct.appendChild(l);
+  } else if(st.type==='chips'){
+    var g=document.createElement('div');g.className='chip-grid';
+    st.options.forEach(function(o){var c=document.createElement('button');c.className='chip';c.textContent=o.text;
+      c.addEventListener('click',function(){
+        if(c.classList.contains('sel')){c.classList.remove('sel');sel=sel.filter(function(x){return x!==o});Object.entries(o.schemas).forEach(function(x){S.scores[x[0]]-=x[1]})}
+        else{if(sel.length>=st.max)return;c.classList.add('sel');sel.push(o);Object.entries(o.schemas).forEach(function(x){S.scores[x[0]]+=x[1]})}
+        nb.style.display=sel.length>0?'inline-block':'none'});g.appendChild(c)});ct.appendChild(g);
+  } else if(st.type==='bodymap'){
+    var g=document.createElement('div');g.className='bm-grid';
+    st.zones.forEach(function(z){var b=document.createElement('button');b.className='bm-zone';b.innerHTML='<span class="bm-icon">'+z.icon+'</span>'+z.label;
+      b.addEventListener('click',function(){
+        if(b.classList.contains('sel')){b.classList.remove('sel');sel=sel.filter(function(x){return x!==z});Object.entries(z.schemas).forEach(function(x){S.scores[x[0]]-=x[1]})}
+        else{b.classList.add('sel');sel.push(z);Object.entries(z.schemas).forEach(function(x){S.scores[x[0]]+=x[1]})}
+        nb.style.display=sel.length>0?'inline-block':'none'});g.appendChild(b)});ct.appendChild(g);
+  } else if(st.type==='slider'){
+    var w=document.createElement('div');w.className='sld-wrap';
+    var v=document.createElement('div');v.className='sld-val';v.textContent=st.def;
+    var sl=document.createElement('input');sl.type='range';sl.min=st.min;sl.max=st.max;sl.value=st.def;
+    sl.addEventListener('input',function(){v.textContent=sl.value});
+    var lb=document.createElement('div');lb.className='sld-labels';lb.innerHTML='<span>Barely there</span><span>Overwhelming</span>';
+    w.appendChild(v);w.appendChild(sl);w.appendChild(lb);ct.appendChild(w);
+    ct._sl=sl;ct._st=st;nb.style.display='inline-block';
+  }
+}
+
+document.getElementById('dr-next').addEventListener('click',function(){
+  dbg('dr-next clicked');
+  var ct=document.getElementById('dr-content');
+  if(ct._sl&&ct._st&&ct._st.scoring){ct._st.scoring(parseInt(ct._sl.value));ct._sl=null;ct._st=null}
+  drIdx++;loadDr();
+});
+
+// REFLECTIONS
+var reflCB=null;
+function showRefl(d,cb){reflCB=cb;showOv('scr-refl');setTimeout(function(){document.getElementById('refl-i').textContent=d.icon;typeIn(document.getElementById('refl-tx'),d.text)},120)}
+document.getElementById('refl-btn').addEventListener('click',function(){dbg('refl continue');hideOv('scr-refl',function(){if(reflCB){reflCB();reflCB=null}})});
+
+// ============================================================
+// JOURNAL — optional reflection + prediction before entering world
+// ============================================================
+var playerJournal='',playerMood='';
+var JNL_MOODS=[
+  {emoji:'😔',label:'Sad'},{emoji:'😰',label:'Anxious'},{emoji:'😤',label:'Frustrated'},
+  {emoji:'😶',label:'Numb'},{emoji:'🤔',label:'Unsure'},{emoji:'😞',label:'Ashamed'},
+  {emoji:'😊',label:'Hopeful'},{emoji:'🫠',label:'Overwhelmed'},{emoji:'😌',label:'Calm'}
+];
+var JNL_PROMPTS={
+  abandonment:["Recently, someone I care about...","A moment I felt left behind was when...","The last time I worried someone would leave..."],
+  mistrust:["I felt suspicious or on guard when...","Someone let me down recently by...","I had trouble believing someone's intentions when..."],
+  isolation:["A time I felt on the outside looking in was...","I pulled away from people when...","The loneliest I felt recently was when..."],
+  failure:["I felt like I wasn't good enough when...","A moment I was hard on myself about was...","Something I avoided because I might fail was..."],
+  subjugation:["I said yes when I wanted to say no because...","Someone crossed my boundary when...","I put my own needs last when..."]
+};
+
+var JNL_MOOD_SCHEMAS={
+  'Sad':{abandonment:1,isolation:1},'Anxious':{abandonment:1,mistrust:1},'Frustrated':{subjugation:1,mistrust:1},
+  'Numb':{isolation:1},'Unsure':{failure:1},'Ashamed':{failure:2},
+  'Hopeful':{},'Overwhelmed':{failure:1,subjugation:1},'Calm':{}
+};
+
+function showJournal(){
+  showOv('scr-journal');document.getElementById('jnl-txt').value='';playerMood='';
+  // Build mood buttons
+  var mc=document.getElementById('jnl-moods');mc.innerHTML='';
+  JNL_MOODS.forEach(function(m){
+    var b=document.createElement('button');b.style.cssText='padding:8px 14px;border-radius:20px;border:1px solid rgba(255,200,150,0.12);background:rgba(255,255,255,0.03);color:rgba(255,255,255,0.6);font-size:0.75rem;cursor:pointer;transition:all .2s';
+    b.innerHTML=m.emoji+' '+m.label;
+    b.addEventListener('click',function(){
+      mc.querySelectorAll('button').forEach(function(x){x.style.background='rgba(255,255,255,0.03)';x.style.borderColor='rgba(255,200,150,0.12)';x.style.color='rgba(255,255,255,0.6)'});
+      b.style.background='rgba(255,200,150,0.12)';b.style.borderColor='rgba(255,200,150,0.35)';b.style.color='rgba(255,200,150,0.9)';
+      // Score schemas from mood
+      if(playerMood&&JNL_MOOD_SCHEMAS[playerMood]){Object.entries(JNL_MOOD_SCHEMAS[playerMood]).forEach(function(x){S.scores[x[0]]-=x[1]})}
+      playerMood=m.label;
+      if(JNL_MOOD_SCHEMAS[playerMood]){Object.entries(JNL_MOOD_SCHEMAS[playerMood]).forEach(function(x){S.scores[x[0]]+=x[1]})}
+      document.getElementById('jnl-purpose').style.opacity='1';
+    });
+    mc.appendChild(b);
+  });
+  // Build starter prompts based on schema
+  var pk=S.primary||'abandonment';var prompts=JNL_PROMPTS[pk]||JNL_PROMPTS.abandonment;
+  var pc=document.getElementById('jnl-prompts');pc.innerHTML='';
+  prompts.forEach(function(p){
+    var pb=document.createElement('button');pb.style.cssText='text-align:left;padding:8px 12px;border-radius:10px;border:1px solid rgba(255,200,150,0.08);background:rgba(255,255,255,0.02);color:rgba(255,255,255,0.4);font-size:0.72rem;cursor:pointer;font-family:Nunito,sans-serif;line-height:1.4';
+    pb.textContent='"'+p+'"';
+    pb.addEventListener('click',function(){document.getElementById('jnl-txt').value=p+' ';document.getElementById('jnl-txt').focus()});
+    pc.appendChild(pb);
+  });
+  // Starter toggle
+  document.getElementById('jnl-starter-list').style.display='none';
+  document.getElementById('jnl-starter-toggle').onclick=function(){
+    var list=document.getElementById('jnl-starter-list');
+    list.style.display=list.style.display==='none'?'block':'none';
+  };
+  // Lumina intro
+  var schemaName=SCHEMA[S.primary]?SCHEMA[S.primary].name:'your patterns';
+  setTimeout(function(){
+    typeIn(document.getElementById('jnl-lum'),"Let's start with what's real for you right now. Pick a mood, then write about a situation that's been on your mind — something recent that stirred up difficult feelings. What you share here shapes the questions that follow and the world you're about to enter.",function(){
+      document.getElementById('jnl-mood-wrap').style.opacity='1';
+    })
+  },120);
+}
+
+document.getElementById('jnl-save').addEventListener('click',function(){
+  playerJournal=(playerMood?'[Mood: '+playerMood+'] ':'')+document.getElementById('jnl-txt').value.trim();
+  hideOv('scr-journal',initDirect)});
+document.getElementById('jnl-skip').addEventListener('click',function(){
+  playerJournal='';hideOv('scr-journal',initDirect)});
+
+// ============================================================
+// RESULTS
+// ============================================================
+function showResults(){
+  dbg('showResults');
+  var maxK='abandonment',maxV=0;
+  for(var k in S.scores){if(S.scores[k]>maxV){maxV=S.scores[k];maxK=k}}
+  if(maxV===0){S.scores.abandonment=4;S.scores.isolation=2;maxK='abandonment';maxV=4}
+  S.primary=maxK;
+  showOv('scr-res');
+  setTimeout(function(){
+    var sorted=Object.entries(S.scores).sort(function(a,b){return b[1]-a[1]});
+    var gMax=Math.max.apply(null,sorted.map(function(s){return s[1]}));if(gMax<1)gMax=1;
+    var cards=document.getElementById('res-cards');cards.innerHTML='';
+    sorted.forEach(function(entry,i){
+      var k=entry[0],sc=entry[1],d=SCHEMA[k];
+      var card=document.createElement('div');card.className='sc-card'+(k===maxK?' pri':'');
+      card.innerHTML='<div class="sc-ico">'+d.icon+'</div><div class="sc-inf"><div class="sc-nm">'+d.name+'</div><div class="sc-rlm">'+d.realm+'</div><div class="sc-bar"><div class="sc-fill" style="background:'+d.bar+'"></div></div></div>'+(k===maxK?'<div class="sc-badge">Start Here</div>':'');
+      cards.appendChild(card);
+      setTimeout(function(){card.classList.add('rev');setTimeout(function(){card.querySelector('.sc-fill').style.width=(sc/gMax*100)+'%'},100)},100+i*80);
+    });
+    var p=SCHEMA[maxK];
+    setTimeout(function(){
+      typeIn(document.getElementById('res-lum'),'Your inner map reveals patterns — especially around '+p.name.toLowerCase()+'. This isn\'t a label — it\'s a starting point. '+p.realm+' is where we\'ll begin.',function(){
+        document.getElementById('res-btn').style.opacity='1';
+      });
+    },800);
+  },400);
+}
+
+document.getElementById('res-btn').addEventListener('click',function(){
+  dbg('Enter Your World clicked');
+  hideOv('scr-res',function(){showWLB()});
+});
+
+// ============================================================
+// WHAT LIES BENEATH — Lumina explains the metaphor
+// ============================================================
+var WLB_STEPS=[
+  {icon:'🌍',title:'What Lies Beneath',text:"What you're about to enter is a living map of your inner world. Each realm represents a pattern. The fog, the broken bridges — they mirror how these patterns shape your experience."},
+  {icon:'👤',title:'The Characters Within',text:"The people you'll meet are reflections of your own thought patterns. They carry the voices you might recognize — the ones that whisper you're not enough, or that people always leave. When you help them reframe those thoughts, the world transforms. Bridges rebuild. Fog lifts. That's real change."},
+  {icon:'✨',title:'Your Journey',text:"You're not being fixed — you're already whole. You're exploring the stories you've carried and discovering they're not the only ones available. Ready?"}
+];
+var wlbIdx=0;
+
+function showWLB(){wlbIdx=0;showOv('scr-htrans');document.getElementById('htrans-btn').style.opacity='0';renderWLB()}
+
+function renderWLB(){var step=WLB_STEPS[wlbIdx];
+  document.getElementById('htrans-icon').textContent=step.icon;
+  document.getElementById('htrans-title').textContent=step.title;
+  typeIn(document.getElementById('htrans-tx'),step.text,function(){
+    document.getElementById('htrans-btn').style.opacity='1';
+    document.getElementById('htrans-btn').textContent=wlbIdx<WLB_STEPS.length-1?'Continue':'Enter Your World';
+  });
+}
+
+document.getElementById('htrans-btn').addEventListener('click',function(){
+  document.getElementById('htrans-btn').style.opacity='0';
+  wlbIdx++;
+  if(wlbIdx<WLB_STEPS.length){renderWLB()}
+  else{hideOv('scr-htrans',startHub)}
+});
+
+// ============================================================
+// REALM DATA — All 5 realms, NPCs, encounters, stages
+// ============================================================
+var REALM_DATA={
+abandonment:{
+  name:'Drifting Meadows',npc:'Maren',schemaName:"Don't Leave Me",
+  bgColor:0x1a0833,fogColor:0x1a0833,fogDensity:0.015,
+  islandColor:0x3d6b4e,accentColors:[0xee8877,0x88bbee,0xddbb77,0xbb88cc],
+  npcColor:0x997766,npcGlow:0xffaa66,npcHealColor:0xee8877,
+  bridgeNames:['Eastern Bloom','Northern Rise','Western Haven','Southern Shore'],
+  stages:[
+    {greeting:"Oh... you're still here? Most people just pass through.",dialogue:["I keep the bridges for others. Someone has to make sure they hold.","I used to cross them myself, but... what's the point?"]},
+    {greeting:"You came back. That's... I didn't expect that.",dialogue:["The bridge fell again last night. I rebuilt it before dawn.","Sometimes I wonder if the islands drift because nobody holds them together."]},
+    {greeting:"I've been thinking about what you said. About thoughts not always being true.",dialogue:["Maybe the bridges don't fall because people leave.","I walked halfway across the new bridge today. My hands shook the whole time."]},
+    {greeting:"Look \u2014 I crossed the bridge this morning. All the way.",dialogue:["I met someone on the next island. They said they'd been wanting to visit.","Drifting apart isn't the same as being abandoned."]},
+    {greeting:"Welcome back, friend. I saved you some wildflowers.",dialogue:["I've been teaching others how to build bridges now.","The islands still drift sometimes. But I know how to find my way back."]}
+  ],
+  encounters:[
+    {id:'ab1',thought:"Everyone always leaves me. It's only a matter of time before you do too.",dist:'Fortune Telling / Overgeneralization',choices:[
+      {text:"You're right, people always leave. Prepare for that.",cor:false},
+      {text:"Not everyone leaves. Some have stayed, and new connections can be different from past ones.",cor:true},
+      {text:"Just don't get attached and you won't get hurt.",cor:false},
+      {text:"I can't promise forever, but I'm here now \u2014 and that matters.",cor:true}],
+      fb:"When we expect people to leave, we sometimes push them away first \u2014 creating the very thing we fear.",heal:25},
+    {id:'ab2',thought:"If I let someone close, they'll see the real me and leave.",dist:'Mind Reading / Emotional Reasoning',choices:[
+      {text:"Being alone is safest. At least you can't be hurt.",cor:false},
+      {text:"Vulnerability feels dangerous, but isolation guarantees the loneliness you're trying to avoid.",cor:true},
+      {text:"Just pretend to be someone else so people will like you.",cor:false},
+      {text:"The fear of being seen is real \u2014 but many people connect more deeply when they see someone's true self.",cor:true}],
+      fb:"The belief that our authentic self is unlovable often comes from early experiences about the other person's capacity \u2014 not our worth.",heal:25},
+    {id:'ab3',thought:"The bridge broke because of me. I'm not worth rebuilding it.",dist:'Personalization / Labeling',choices:[
+      {text:"Bridges break for many reasons \u2014 weather, time, wear. That's not a reflection of your worth.",cor:true},
+      {text:"Maybe you should build better bridges next time.",cor:false},
+      {text:"What matters isn't why it broke, but whether you believe it's worth rebuilding. You are.",cor:true},
+      {text:"Some bridges aren't meant to last. Just accept it.",cor:false}],
+      fb:"Personalization makes us take responsibility for things outside our control. Our worth isn't measured by what falls apart.",heal:25},
+    {id:'ab4',thought:"They didn't come visit today. They've probably forgotten about me already.",dist:'Jumping to Conclusions',choices:[
+      {text:"One missed visit doesn't mean forgotten. People have their own lives.",cor:true},
+      {text:"Go check on them. If you don't, the connection will fade.",cor:false},
+      {text:"The story 'they forgot me' is just one possibility \u2014 and usually the least likely one.",cor:true},
+      {text:"Get used to it. People are unreliable.",cor:false}],
+      fb:"When we carry this fear, silence feels like rejection. But silence is just silence \u2014 we fill it with our fears.",heal:25}
+  ]
+},
+mistrust:{
+  name:'Lantern Garden',npc:'Cael',schemaName:"Can't Trust This",
+  bgColor:0x0d1a0d,fogColor:0x0d1a0d,fogDensity:0.018,
+  islandColor:0x2d4a2d,accentColors:[0xffaa44,0xddcc66,0xee9944,0xccaa33],
+  npcColor:0x446644,npcGlow:0xffaa44,npcHealColor:0x66aa66,
+  bridgeNames:['Amber Path','Golden Walk','Warm Trail','Bright Way'],
+  stages:[
+    {greeting:"Don't touch the lanterns. They're... they're mine to tend. People always try to take things.",dialogue:["I light them every evening. Alone. It's better that way.","Last time someone helped, they knocked one over. On purpose, I think."]},
+    {greeting:"You didn't break anything. That's... more than most manage.",dialogue:["There's a lantern by the east garden that keeps flickering. I can't figure out why.","I almost asked you to hold one yesterday. Almost."]},
+    {greeting:"Here. Take this one. Just... be careful with it.",dialogue:["It's strange \u2014 having someone else carry the light. I keep looking to make sure it's still lit.","Maybe the garden was always meant for more than one person."]},
+    {greeting:"I left the east gate open today. Someone new came in. They brought their own lantern.",dialogue:["We hung lanterns together in the north garden. Three people, six lanterns.","I still check them every night. But now I don't check alone."]},
+    {greeting:"Welcome to the garden. It's brighter than it's ever been.",dialogue:["There are lanterns here I didn't light. And that's okay.","I taught someone the oil mixture yesterday. My secret recipe. It felt good to share."]}
+  ],
+  encounters:[
+    {id:'mt1',thought:"They're being nice because they want something. Nobody does anything without an agenda.",dist:'Mind Reading / Cynical Attribution',choices:[
+      {text:"Trust your gut \u2014 people always have hidden motives.",cor:false},
+      {text:"Some people are genuinely kind. Not every gesture has strings attached.",cor:true},
+      {text:"Accept the kindness but don't let your guard down.",cor:false},
+      {text:"Your past taught you to look for threats. But expecting betrayal in every kindness keeps you isolated.",cor:true}],
+      fb:"When trust has been broken, we start reading threat into everything. But hypervigilance doesn't protect us \u2014 it imprisons us.",heal:25},
+    {id:'mt2',thought:"If I share this secret, they'll use it against me. They always do.",dist:'Overgeneralization / Catastrophizing',choices:[
+      {text:"Keep everything to yourself. Information is power.",cor:false},
+      {text:"Not everyone who learns something about you will weaponize it. 'Always' is the distortion talking.",cor:true},
+      {text:"Only share things you wouldn't mind becoming public.",cor:false},
+      {text:"You can share at your own pace. Trust is built in small steps, not all-or-nothing leaps.",cor:true}],
+      fb:"Overgeneralization turns one betrayal into a universal law. But each relationship is new evidence \u2014 not a replay of the old.",heal:25},
+    {id:'mt3',thought:"They said they'd help, but I know they'll let me down. I should just do everything myself.",dist:'Fortune Telling / All-or-Nothing',choices:[
+      {text:"They might surprise you. Letting someone try isn't the same as being na\u00efve \u2014 it's being brave.",cor:true},
+      {text:"Self-reliance is always the safest path.",cor:false},
+      {text:"Doing everything alone isn't strength \u2014 it's the fear of disappointment disguised as independence.",cor:true},
+      {text:"Have a backup plan, so when they fail you're prepared.",cor:false}],
+      fb:"When we predict disappointment, we often set up situations where help can't reach us \u2014 then point to the result as proof.",heal:25},
+    {id:'mt4',thought:"They're whispering. It's about me. They're planning something.",dist:'Personalization / Paranoid Attribution',choices:[
+      {text:"Most conversations aren't about us at all. This feels threatening because hypervigilance makes everything personal.",cor:true},
+      {text:"Eavesdrop to find out what they're saying.",cor:false},
+      {text:"Your nervous system learned to scan for danger. That was smart once. But right now, you're safe.",cor:true},
+      {text:"Trust no one until they prove themselves completely.",cor:false}],
+      fb:"When our walls are up, we become the center of every whisper. Most of the time, people are just living their lives.",heal:25}
+  ]
+},
+isolation:{
+  name:'Constellation Coast',npc:'Sable',schemaName:"I Don't Belong",
+  bgColor:0x0a0a2a,fogColor:0x0a0a2a,fogDensity:0.012,
+  islandColor:0x3a3a5a,accentColors:[0x6688cc,0x8866cc,0x44aacc,0x9988dd],
+  npcColor:0x445577,npcGlow:0x6688ee,npcHealColor:0x7799dd,
+  bridgeNames:['Starlit Pier','Moonbeam Walk','Tidepool Path','Signal Shore'],
+  stages:[
+    {greeting:"Oh \u2014 I didn't know anyone else came here. I've been naming constellations.",dialogue:["That one's called 'The Friend.' I named it after someone I used to know.","The shore is nice because you can watch the world from a distance."]},
+    {greeting:"I saw your footprints in the sand. It's nice knowing someone was here.",dialogue:["I named a new constellation last night. 'The Visitor.' That's you.","Do you ever feel like you're watching life from the other side of glass?"]},
+    {greeting:"I sent a message in a bottle yesterday. And... someone wrote back.",dialogue:["It said 'You're not as far away as you think.' I've been turning that over all day.","Maybe the coast isn't as empty as I thought. Maybe I just wasn't looking."]},
+    {greeting:"Three fires on the shore now. And someone brought food. We ate together.",dialogue:["I showed them my constellation map. They added their own names to the stars.","It's strange \u2014 I always thought I was different from everyone. But they feel things too."]},
+    {greeting:"Welcome to the coast. The fires are always lit now.",dialogue:["We have a gathering every evening. We watch the stars together.","I still name constellations. But now I name them after real people who are actually here."]}
+  ],
+  encounters:[
+    {id:'is1',thought:"I'm fundamentally different from everyone else. I'll never truly belong.",dist:'Labeling / Overgeneralization',choices:[
+      {text:"Feeling different doesn't mean being defective. Everyone feels like an outsider sometimes.",cor:true},
+      {text:"Some people just aren't meant for groups. Accept it.",cor:false},
+      {text:"You might be different in some ways \u2014 and that's what makes your perspective valuable, not disqualifying.",cor:true},
+      {text:"Try harder to fit in. Fake it until you make it.",cor:false}],
+      fb:"The belief that we're fundamentally different often comes from early experiences of not fitting in. But belonging isn't about sameness \u2014 it's about being accepted as you are.",heal:25},
+    {id:'is2',thought:"Nobody would notice or care if I just disappeared.",dist:'Mind Reading / Discounting the Positive',choices:[
+      {text:"That's the isolation talking, not the truth. You underestimate your impact on others.",cor:true},
+      {text:"Test it \u2014 stop reaching out and see who contacts you first.",cor:false},
+      {text:"People often care more than they show. And loneliness makes us blind to the connections we do have.",cor:true},
+      {text:"Better to be invisible than to be rejected.",cor:false}],
+      fb:"When we're isolated, we discount every small sign of connection. The truth is, we often matter more to others than we believe.",heal:25},
+    {id:'is3',thought:"They invited me but they don't really want me there. I'll just make it awkward.",dist:'Mind Reading / Fortune Telling',choices:[
+      {text:"They invited you. That IS them wanting you there. Your fear is rewriting their intention.",cor:true},
+      {text:"Go but stay quiet so you don't bother anyone.",cor:false},
+      {text:"Awkwardness is just the feeling of trying something new. It passes. Isolation doesn't.",cor:true},
+      {text:"Skip it. You'll have a better time alone anyway.",cor:false}],
+      fb:"We predict rejection to protect ourselves from it. But by avoiding connection, we guarantee the loneliness we fear.",heal:25},
+    {id:'is4',thought:"I've been alone so long, I don't even know how to connect anymore.",dist:'Catastrophizing / Learned Helplessness',choices:[
+      {text:"Connection is a skill, not a talent. It gets easier with practice, not perfection.",cor:true},
+      {text:"Some people just lose the ability to connect. It's too late.",cor:false},
+      {text:"You're connecting right now, in this conversation. The ability never left \u2014 it was just dormant.",cor:true},
+      {text:"Get a pet instead. Animals are easier.",cor:false}],
+      fb:"The belief that we've lost the ability to connect is itself a form of isolation. Every conversation \u2014 even this one \u2014 proves otherwise.",heal:25}
+  ]
+},
+failure:{
+  name:'Unfinished Workshop',npc:'Fen',schemaName:"Never Enough",
+  bgColor:0x1a1408,fogColor:0x1a1408,fogDensity:0.014,
+  islandColor:0x5a4a2a,accentColors:[0xcc8844,0xddaa55,0xbb7733,0xeecc66],
+  npcColor:0x886644,npcGlow:0xddaa44,npcHealColor:0xccaa55,
+  bridgeNames:['Copper Span','Bronze Arch','Iron Link','Golden Bridge'],
+  stages:[
+    {greeting:"Mind the parts on the floor. I've got... a lot of things in progress.",dialogue:["This one was supposed to fly. That one was supposed to sing. None of them do what they should.","I can see exactly what they need to be. I just can't seem to get there."]},
+    {greeting:"Still here? Most people take one look at the mess and leave.",dialogue:["I almost fixed the music box yesterday. Got scared and stopped.","What if I finish something and it's still not good enough?"]},
+    {greeting:"I finished something. It's small \u2014 just a wind chime. But it works.",dialogue:["It doesn't sound perfect. But it sounds like something.","You know what's strange? The world didn't end when I completed it."]},
+    {greeting:"Come see \u2014 the flying machine almost works! It glides. That counts.",dialogue:["I showed the wind chime to someone. They said it was beautiful. I almost believed them.","I'm starting to think 'unfinished' isn't the same as 'failed.'"]},
+    {greeting:"Welcome to the Workshop! It's not unfinished anymore \u2014 it's 'in progress.'",dialogue:["I'm teaching someone how to build their own music box. Me. Teaching.","The flying machine finally flew yesterday. For eleven seconds. Best eleven seconds of my life."]}
+  ],
+  encounters:[
+    {id:'fl1',thought:"I always fall short when it matters most. Why even try?",dist:'Overgeneralization / Catastrophizing',choices:[
+      {text:"'Always' is the distortion. You're selecting failures and ignoring every time you succeeded.",cor:true},
+      {text:"Lower your expectations so you can't be disappointed.",cor:false},
+      {text:"Falling short of perfection isn't the same as failing. The gap between 'perfect' and 'worthless' is where real life happens.",cor:true},
+      {text:"Some people just aren't meant to succeed. Focus on other things.",cor:false}],
+      fb:"This voice makes us see our entire history through the lens of what went wrong. But the evidence of what went right is there too \u2014 we've just learned to dismiss it.",heal:25},
+    {id:'fl2',thought:"If this isn't perfect, it's proof I'm not good enough.",dist:'All-or-Nothing Thinking / Labeling',choices:[
+      {text:"Perfection isn't the price of admission to being 'enough.' You were enough before you started.",cor:true},
+      {text:"Try harder. Perfection is possible if you work for it.",cor:false},
+      {text:"The most meaningful things in life are imperfect. Imperfection isn't failure \u2014 it's humanity.",cor:true},
+      {text:"Don't show anyone until it's perfect.",cor:false}],
+      fb:"All-or-nothing thinking turns every project into a referendum on our worth. But our value was never determined by our output.",heal:25},
+    {id:'fl3',thought:"They complimented my work, but they're just being polite. I know it's not good.",dist:'Discounting the Positive / Mind Reading',choices:[
+      {text:"You're substituting your self-doubt for their actual words. What if the compliment is simply... true?",cor:true},
+      {text:"People do lie to be polite. Trust your own judgment.",cor:false},
+      {text:"Your inner critic is louder than their praise. That doesn't make your critic right \u2014 it makes it louder.",cor:true},
+      {text:"Say thanks but don't believe it.",cor:false}],
+      fb:"Discounting the positive is this pattern's defense mechanism. If we reject praise, we never have to risk believing we're good enough.",heal:25},
+    {id:'fl4',thought:"I can't finish this. If I do, everyone will see how mediocre it really is.",dist:'Fortune Telling / Emotional Reasoning',choices:[
+      {text:"Finishing takes more courage than starting. And 'mediocre' is your fear talking, not your talent.",cor:true},
+      {text:"Keep working on it until it's undeniably great.",cor:false},
+      {text:"An imperfect finished thing has infinitely more value than a perfect thing that never exists.",cor:true},
+      {text:"Start something new instead. Fresh starts feel better.",cor:false}],
+      fb:"The fear of being exposed as 'not enough' keeps brilliant things locked in drawers. But the world needs your imperfect, real, finished work.",heal:25}
+  ]
+},
+subjugation:{
+  name:'Quiet Canopy',npc:'Wren',schemaName:"I'll Just Go Along",
+  bgColor:0x0d1a12,fogColor:0x0d1a12,fogDensity:0.016,
+  islandColor:0x2a4a32,accentColors:[0xbb88cc,0xaa77bb,0xcc99dd,0x9966aa],
+  npcColor:0x776688,npcGlow:0xbb88cc,npcHealColor:0xcc99ee,
+  bridgeNames:['Whisper Walk','Echo Path','Voice Bridge','Song Span'],
+  stages:[
+    {greeting:"*hums quietly, startled* Oh! I'm sorry \u2014 I didn't mean to be loud.",dialogue:["The instruments are all here. I just... can't seem to play them.","I used to sing. Before I learned that being quiet was easier."]},
+    {greeting:"*hums a little louder* I've been practicing. When nobody's around.",dialogue:["I tried to play the flute yesterday. Just one note. It echoed through the whole canopy.","What if my voice isn't what people want to hear?"]},
+    {greeting:"*whisper-sings a melody* I wrote something. It's probably not very good...",dialogue:["I sang to the birds this morning. They sang back.","Someone asked what I thought yesterday. Not what I should think \u2014 what I actually think."]},
+    {greeting:"*sings clearly* Listen \u2014 I finished the song. Would you like to hear it?",dialogue:["I played for someone yesterday. They cried. Good tears, they said.","I said 'no' to something today. The word felt enormous in my mouth. But I said it."]},
+    {greeting:"*full, beautiful singing fills the canopy* Welcome! I was just teaching a concert!",dialogue:["There are four of us now. A quartet. My voice is the melody.","I told someone the truth yesterday, even though it was hard. They thanked me."]}
+  ],
+  encounters:[
+    {id:'sb1',thought:"My needs aren't as important as everyone else's. I should just go along with what they want.",dist:'Emotional Reasoning / Should Statements',choices:[
+      {text:"Your needs matter exactly as much as anyone else's. 'Should' is the voice of someone else's expectations.",cor:true},
+      {text:"Being selfless is a virtue. Keep putting others first.",cor:false},
+      {text:"Going along to keep the peace isn't peace \u2014 it's silence. And silence has a cost.",cor:true},
+      {text:"Pick your battles. Most things aren't worth fighting over.",cor:false}],
+      fb:"This pattern disguises itself as kindness or flexibility. But consistently erasing your own needs isn't generous \u2014 it's self-abandonment.",heal:25},
+    {id:'sb2',thought:"If I speak up, they'll get angry and I'll lose them.",dist:'Catastrophizing / Fortune Telling',choices:[
+      {text:"People who leave because you have a voice were never safe to be around in the first place.",cor:true},
+      {text:"Keep quiet. The relationship is more important than your feelings.",cor:false},
+      {text:"Speaking up might feel scary, but swallowing your truth creates the resentment that actually destroys relationships.",cor:true},
+      {text:"Wait for the right moment. It's never the right moment to risk conflict.",cor:false}],
+      fb:"The fear of anger keeps us small. But relationships built on one person's silence aren't relationships \u2014 they're performances.",heal:25},
+    {id:'sb3',thought:"I don't even know what I want anymore. I've spent so long adapting to everyone else.",dist:'Identity Confusion / Depersonalization',choices:[
+      {text:"That's a profoundly honest realization. Your preferences didn't disappear \u2014 they went underground. They're still there.",cor:true},
+      {text:"It doesn't matter what you want. Focus on being useful.",cor:false},
+      {text:"Start small. What do you want for breakfast? What music do you like? Your voice comes back one small choice at a time.",cor:true},
+      {text:"Just go with the flow. Wanting things leads to disappointment.",cor:false}],
+      fb:"Losing touch with our own desires is the final stage of going along. But preferences don't die \u2014 they hide. Every small choice is an act of reclamation.",heal:25},
+    {id:'sb4',thought:"They'll think I'm selfish if I set a boundary.",dist:'Mind Reading / Labeling',choices:[
+      {text:"Boundaries aren't selfish \u2014 they're the foundation of every healthy relationship. You can't give from empty.",cor:true},
+      {text:"Be flexible. Rigid people push others away.",cor:false},
+      {text:"'Selfish' is the word people use when they lose access to someone who always said yes. That's their discomfort, not your flaw.",cor:true},
+      {text:"Set boundaries in your mind but don't say them out loud.",cor:false}],
+      fb:"The fear of being called selfish is this pattern's most powerful weapon. But a boundary isn't a wall \u2014 it's a door that you get to open and close.",heal:25}
+  ]
+}
+};
+
+
+// ============================================================
+// THREE.JS SCENES
+// ============================================================
+var renderer=new THREE.WebGLRenderer({canvas:document.getElementById('gc'),antialias:true});
+renderer.setSize(window.innerWidth,window.innerHeight);renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.toneMapping=THREE.ACESFilmicToneMapping;
+var camera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,500);
+var hubScene=new THREE.Scene();hubScene.fog=new THREE.FogExp2(0x0a0520,0.012);hubScene.background=new THREE.Color(0x0a0520);
+var realmScene=new THREE.Scene();
+var activeScene=hubScene,avatar=null,portals=[],islands=[],npcGroup=null,nearPortal=null;
+var realmBridges=[],curRealm=null,npcStage=0,encDone=[],realmProgress={};
+// Track per-realm state
+Object.keys(REALM_DATA).forEach(function(k){realmProgress[k]={stage:0,done:[],heal:0}});
+
+function buildHub(){
+  hubScene.add(new THREE.AmbientLight(0x445577,0.5));var sun=new THREE.DirectionalLight(0xffeedd,0.7);sun.position.set(20,40,15);hubScene.add(sun);
+  // Ground — richer color
+  var gnd=new THREE.Mesh(new THREE.CircleGeometry(35,64),new THREE.MeshStandardMaterial({color:0x1a3322,roughness:0.9}));gnd.rotation.x=-Math.PI/2;hubScene.add(gnd);
+  // Central crystal pillar
+  var pil=new THREE.Mesh(new THREE.CylinderGeometry(0.8,1.2,6,8),new THREE.MeshStandardMaterial({color:0x443355,roughness:0.4,metalness:0.3}));pil.position.y=3;hubScene.add(pil);
+  var cry=new THREE.Mesh(new THREE.OctahedronGeometry(1,0),new THREE.MeshStandardMaterial({color:0xffcc66,emissive:0xffaa44,emissiveIntensity:0.8,transparent:true,opacity:0.85}));cry.position.y=7.5;hubScene.add(cry);
+  var cl=new THREE.PointLight(0xffcc66,2,20);cl.position.y=7.5;hubScene.add(cl);hubScene.userData.crystal=cry;
+  // Water ring (gratitude pool)
+  var water=new THREE.Mesh(new THREE.RingGeometry(3,5,32),new THREE.MeshStandardMaterial({color:0x224466,transparent:true,opacity:0.5,roughness:0.1,metalness:0.3}));water.rotation.x=-Math.PI/2;water.position.y=0.02;hubScene.add(water);
+  var waterGlow=new THREE.PointLight(0x4488cc,0.6,8);waterGlow.position.y=0.5;hubScene.add(waterGlow);hubScene.userData.waterGlow=waterGlow;
+  // Stepping stones across water
+  for(var ss=0;ss<8;ss++){var sa=ss*Math.PI/4;var stone=new THREE.Mesh(new THREE.CylinderGeometry(0.5,0.6,0.15,6),new THREE.MeshStandardMaterial({color:0x556655,roughness:0.9}));stone.position.set(Math.cos(sa)*4,0.08,Math.sin(sa)*4);hubScene.add(stone)}
+  // Flower gardens (growth symbols)
+  var flowerColors=[0xff7799,0xffaa55,0xaa77ff,0x77ddaa,0xffdd66];
+  for(var fg=0;fg<25;fg++){var fa=Math.random()*Math.PI*2,fr=5.5+Math.random()*3;var fx=Math.cos(fa)*fr,fz=Math.sin(fa)*fr;
+    var stem=new THREE.Mesh(new THREE.CylinderGeometry(0.02,0.02,0.4,4),new THREE.MeshStandardMaterial({color:0x44aa55}));stem.position.set(fx,0.2,fz);hubScene.add(stem);
+    var bloom=new THREE.Mesh(new THREE.SphereGeometry(0.1,5,4),new THREE.MeshStandardMaterial({color:flowerColors[fg%5],emissive:flowerColors[fg%5],emissiveIntensity:0.3}));bloom.position.set(fx,0.45,fz);hubScene.add(bloom)}
+  // Portals with lit paths leading to them
+  var REALMS=[{name:'Drifting Meadows',schema:"Don't Leave Me",key:'abandonment',color:0xff9a56,angle:-Math.PI/2},{name:'Lantern Garden',schema:"Can't Trust This",key:'mistrust',color:0x56e8a0,angle:-Math.PI/2+Math.PI*2/5},{name:'Constellation Coast',schema:"I Don't Belong",key:'isolation',color:0x56b4ff,angle:-Math.PI/2+Math.PI*4/5},{name:'Unfinished Workshop',schema:"Never Enough",key:'failure',color:0xffcc56,angle:-Math.PI/2+Math.PI*6/5},{name:'Quiet Canopy',schema:"I'll Just Go Along",key:'subjugation',color:0xcc6bff,angle:-Math.PI/2+Math.PI*8/5}];
+  REALMS.forEach(function(r){
+    var g=new THREE.Group();var x=Math.cos(r.angle)*18,z=Math.sin(r.angle)*18;g.position.set(x,0,z);
+    for(var i=0;i<2;i++){var p=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.4,5,6),new THREE.MeshStandardMaterial({color:0x332244}));p.position.set(i===0?-1.5:1.5,2.5,0);g.add(p)}
+    var disc=new THREE.Mesh(new THREE.TorusGeometry(1.8,0.15,8,32),new THREE.MeshStandardMaterial({color:r.color,emissive:r.color,emissiveIntensity:0.5,transparent:true,opacity:0.6}));disc.position.y=2.5;g.add(disc);
+    var lt=new THREE.PointLight(r.color,1.5,12);lt.position.y=3;g.add(lt);
+    if(r.key===S.primary){var b=new THREE.PointLight(r.color,3,20);b.position.y=5;g.add(b)}
+    g.userData={realm:r,disc:disc,light:lt};hubScene.add(g);portals.push(g);
+    // Lit path stones leading to portal
+    for(var ps=0;ps<6;ps++){var pt=0.35+ps*0.08;var px=Math.cos(r.angle)*18*pt,pz=Math.sin(r.angle)*18*pt;
+      var pathStone=new THREE.Mesh(new THREE.CylinderGeometry(0.3,0.35,0.06,6),new THREE.MeshStandardMaterial({color:r.color,emissive:r.color,emissiveIntensity:0.2,transparent:true,opacity:0.4}));
+      pathStone.position.set(px,0.03,pz);hubScene.add(pathStone)}
+  });
+  // Trees (fewer, avoid paths)
+  for(var i=0;i<14;i++){var a=Math.random()*Math.PI*2,r=10+Math.random()*18,x=Math.cos(a)*r,z=Math.sin(a)*r;
+    var tc=false;portals.forEach(function(p){if(Math.sqrt((x-p.position.x)*(x-p.position.x)+(z-p.position.z)*(z-p.position.z))<5)tc=true});if(tc)continue;
+    var t=new THREE.Group();var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.15,0.2,2,5),new THREE.MeshStandardMaterial({color:0x554433}));trunk.position.y=1;t.add(trunk);
+    var top=new THREE.Mesh(new THREE.SphereGeometry(1.2+Math.random()*0.5,6,5),new THREE.MeshStandardMaterial({color:0x226644,roughness:0.8}));top.position.y=2.8;t.add(top);
+    t.position.set(x,0,z);hubScene.add(t)}
+  // Benches (rest/mindfulness spots)
+  [{x:6,z:0,a:0.3},{x:-4,z:5,a:1.8},{x:0,z:-6,a:-0.5}].forEach(function(b){
+    var bench=new THREE.Mesh(new THREE.BoxGeometry(1.5,0.2,0.5),new THREE.MeshStandardMaterial({color:0x664433}));bench.position.set(b.x,0.4,b.z);bench.rotation.y=b.a;hubScene.add(bench);
+    var leg1=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.4,0.4),new THREE.MeshStandardMaterial({color:0x553322}));leg1.position.set(b.x-0.6,0.2,b.z);hubScene.add(leg1);
+    var leg2=new THREE.Mesh(new THREE.BoxGeometry(0.1,0.4,0.4),new THREE.MeshStandardMaterial({color:0x553322}));leg2.position.set(b.x+0.6,0.2,b.z);hubScene.add(leg2)});
+  // Stars
+  var sG=new THREE.BufferGeometry(),sP=new Float32Array(500*3);for(var i=0;i<500;i++){var th=Math.random()*Math.PI*2,ph=Math.acos(Math.random()*0.5+0.3),rr=150+Math.random()*100;sP[i*3]=rr*Math.sin(ph)*Math.cos(th);sP[i*3+1]=rr*Math.cos(ph);sP[i*3+2]=rr*Math.sin(ph)*Math.sin(th)}
+  sG.setAttribute('position',new THREE.BufferAttribute(sP,3));hubScene.add(new THREE.Points(sG,new THREE.PointsMaterial({size:0.4,color:0xffffff,transparent:true,opacity:0.3})));
+  // Meditation Garden
+  var medG=new THREE.Group();
+  var medPad=new THREE.Mesh(new THREE.CylinderGeometry(3,3.2,0.1,24),new THREE.MeshStandardMaterial({color:0x1a2a33,roughness:0.3,metalness:0.2}));medPad.position.y=0.05;medG.add(medPad);
+  var medRing=new THREE.Mesh(new THREE.TorusGeometry(2.8,0.05,8,48),new THREE.MeshStandardMaterial({color:0x88ddcc,emissive:0x44aa99,emissiveIntensity:0.4,transparent:true,opacity:0.5}));medRing.rotation.x=-Math.PI/2;medRing.position.y=0.12;medG.add(medRing);
+  // Central lotus/orb
+  var lotusCore=new THREE.Mesh(new THREE.SphereGeometry(0.5,16,12),new THREE.MeshStandardMaterial({color:0x88eedd,emissive:0x44ccaa,emissiveIntensity:0.6,transparent:true,opacity:0.75}));lotusCore.position.y=1.8;medG.add(lotusCore);
+  // Petal ring
+  for(var pi=0;pi<6;pi++){var pa=pi*Math.PI/3;var petal=new THREE.Mesh(new THREE.SphereGeometry(0.25,8,6),new THREE.MeshStandardMaterial({color:0xaaffee,emissive:0x66ddbb,emissiveIntensity:0.3,transparent:true,opacity:0.5}));petal.position.set(Math.cos(pa)*0.7,1.8,Math.sin(pa)*0.7);petal.scale.set(1,0.4,0.6);medG.add(petal)}
+  var medLight=new THREE.PointLight(0x88eedd,1.2,10);medLight.position.y=2;medG.add(medLight);
+  // Small stones around edge
+  for(var si=0;si<8;si++){var sa=si*Math.PI/4;var stone=new THREE.Mesh(new THREE.SphereGeometry(0.2+Math.random()*0.1,5,4),new THREE.MeshStandardMaterial({color:0x556666,roughness:0.9}));stone.position.set(Math.cos(sa)*2.5,0.12,Math.sin(sa)*2.5);stone.scale.y=0.5;medG.add(stone)}
+  medG.position.set(-10,0,-8);medG.userData.isMedZone=true;
+  hubScene.add(medG);hubScene.userData.medZone=medG;hubScene.userData.lotusCore=lotusCore;hubScene.userData.medLight=medLight;
+  // Signboard
+  var signG=new THREE.Group();
+  var post=new THREE.Mesh(new THREE.CylinderGeometry(0.08,0.1,2.2,6),new THREE.MeshStandardMaterial({color:0x664433,roughness:0.8}));post.position.y=1.1;signG.add(post);
+  var board=new THREE.Mesh(new THREE.BoxGeometry(1.8,1.2,0.08),new THREE.MeshStandardMaterial({color:0x553322,roughness:0.7}));board.position.y=2.4;signG.add(board);
+  // 5 colored arrows on the board
+  var signColors=[0xff9a56,0x56e8a0,0x56b4ff,0xffcc56,0xcc6bff];
+  for(var si=0;si<5;si++){var arrow=new THREE.Mesh(new THREE.BoxGeometry(0.6,0.06,0.06),new THREE.MeshStandardMaterial({color:signColors[si],emissive:signColors[si],emissiveIntensity:0.4}));arrow.position.set(0,2.8-si*0.2,0.06);signG.add(arrow)}
+  var signLight=new THREE.PointLight(0xffcc88,0.5,5);signLight.position.y=3.2;signG.add(signLight);
+  signG.position.set(3,0,2);signG.userData.isSign=true;
+  hubScene.add(signG);hubScene.userData.signboard=signG;
+  // Hub chests
+  addHubChests();
+}
+
+// ISLAND LAYOUTS — shared for all realms
+var ISD_LAYOUT=[{x:0,z:0,r:6,h:0},{x:14,z:0,r:5,h:0.5},{x:0,z:-14,r:4.5,h:0.8},{x:-14,z:0,r:5,h:0.3},{x:0,z:14,r:4.5,h:-0.2}];
+
+function buildRealmScene(realmKey){
+  var rd=REALM_DATA[realmKey];
+  // Clear old realm
+  while(realmScene.children.length>0)realmScene.remove(realmScene.children[0]);
+  islands=[];realmBridges=[];npcGroup=null;
+  realmScene.fog=new THREE.FogExp2(rd.fogColor,rd.fogDensity);
+  realmScene.background=new THREE.Color(rd.bgColor);
+  realmScene.add(new THREE.AmbientLight(0x443366,0.5));
+  var sun=new THREE.DirectionalLight(0xffddaa,0.7);sun.position.set(15,30,10);realmScene.add(sun);
+  // Islands
+  ISD_LAYOUT.forEach(function(d,i){
+    var c=i===0?rd.islandColor:rd.accentColors[(i-1)%rd.accentColors.length];
+    var isl=new THREE.Mesh(new THREE.CylinderGeometry(d.r,d.r*0.8,3,16),new THREE.MeshStandardMaterial({color:c,roughness:0.8}));
+    isl.position.set(d.x,d.h-1.5,d.z);isl.userData={x:d.x,z:d.z,r:d.r,h:d.h,fo:Math.random()*10,idx:i};
+    realmScene.add(isl);islands.push(isl);
+    // Decorations vary by realm
+    addRealmDecor(realmKey,d,i);
+  });
+  // 4 bridges (hidden)
+  for(var bi=1;bi<=4;bi++){var bg=new THREE.Group();bg.visible=false;bg.userData={built:false,path:[]};
+    var f=ISD_LAYOUT[0],t=ISD_LAYOUT[bi];
+    for(var i=0;i<=12;i++){var tt=i/12,x=f.x+(t.x-f.x)*tt,z=f.z+(t.z-f.z)*tt,y=f.h+(t.h-f.h)*tt+Math.sin(tt*Math.PI)*0.8;
+      bg.userData.path.push({x:x,z:z,y:y});
+      var pl=new THREE.Mesh(new THREE.BoxGeometry(1.8,0.12,0.9),new THREE.MeshStandardMaterial({color:0x886644}));pl.position.set(x,y,z);
+      var lk=new THREE.Vector3(t.x,y,t.z);pl.lookAt(lk);bg.add(pl)}
+    realmScene.add(bg);realmBridges.push(bg)}
+  // Restore previously built bridges
+  var rp=realmProgress[realmKey];
+  rp.done.forEach(function(_,i){if(i<realmBridges.length){realmBridges[i].visible=true;realmBridges[i].userData.built=true}});
+  // NPC
+  npcGroup=buildNPC(realmKey);realmScene.add(npcGroup);
+  // Apply current stage look
+  updateNPCLook(realmKey);
+  // Stars
+  var sG=new THREE.BufferGeometry(),sP=new Float32Array(300*3);for(var i=0;i<300;i++){var th=Math.random()*Math.PI*2,ph=Math.acos(Math.random()*0.5+0.4),rr=150+Math.random()*80;sP[i*3]=rr*Math.sin(ph)*Math.cos(th);sP[i*3+1]=rr*Math.cos(ph);sP[i*3+2]=rr*Math.sin(ph)*Math.sin(th)}
+  sG.setAttribute('position',new THREE.BufferAttribute(sP,3));realmScene.add(new THREE.Points(sG,new THREE.PointsMaterial({size:0.4,color:0xffffff,transparent:true,opacity:0.3})));
+  // Apply atmosphere for current heal level
+  addChestsToRealm(realmKey);
+  updateRealmAtmosphere();
+}
+
+function addRealmDecor(rk,d,idx){
+  var rd=REALM_DATA[rk];
+  if(rk==='abandonment'){// Flowers/grass
+    for(var j=0;j<8;j++){var a=Math.random()*Math.PI*2,r=Math.random()*(d.r-0.5);var fc=idx===0?0x66aa77:rd.accentColors[(idx-1)%4];
+      var fl=new THREE.Mesh(new THREE.ConeGeometry(0.15,0.5,4),new THREE.MeshStandardMaterial({color:fc}));fl.position.set(d.x+Math.cos(a)*r,d.h+0.25,d.z+Math.sin(a)*r);realmScene.add(fl)}}
+  else if(rk==='mistrust'){// Lanterns
+    for(var j=0;j<5;j++){var a=Math.random()*Math.PI*2,r=Math.random()*(d.r-0.8);
+      var post=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.5,4),new THREE.MeshStandardMaterial({color:0x554433}));post.position.set(d.x+Math.cos(a)*r,d.h+0.75,d.z+Math.sin(a)*r);realmScene.add(post);
+      var lantern=new THREE.Mesh(new THREE.SphereGeometry(0.15,6,4),new THREE.MeshStandardMaterial({color:0xffcc44,emissive:0xffaa00,emissiveIntensity:0.6,transparent:true,opacity:0.8}));lantern.position.set(d.x+Math.cos(a)*r,d.h+1.6,d.z+Math.sin(a)*r);realmScene.add(lantern);
+      var ll=new THREE.PointLight(0xffaa33,0.3,4);ll.position.copy(lantern.position);realmScene.add(ll)}}
+  else if(rk==='isolation'){// Tide pools / shore rocks
+    for(var j=0;j<6;j++){var a=Math.random()*Math.PI*2,r=Math.random()*(d.r-0.3);
+      var rock=new THREE.Mesh(new THREE.SphereGeometry(0.2+Math.random()*0.3,5,4),new THREE.MeshStandardMaterial({color:0x445566,roughness:0.9}));
+      rock.position.set(d.x+Math.cos(a)*r,d.h+0.1,d.z+Math.sin(a)*r);rock.scale.y=0.5;realmScene.add(rock)}}
+  else if(rk==='failure'){// Gears and parts
+    for(var j=0;j<5;j++){var a=Math.random()*Math.PI*2,r=Math.random()*(d.r-0.5);
+      var gear=new THREE.Mesh(new THREE.TorusGeometry(0.2+Math.random()*0.15,0.05,6,8),new THREE.MeshStandardMaterial({color:0xbb8844,metalness:0.5,roughness:0.4}));
+      gear.position.set(d.x+Math.cos(a)*r,d.h+0.3,d.z+Math.sin(a)*r);gear.rotation.x=Math.random()*Math.PI;realmScene.add(gear)}}
+  else if(rk==='subjugation'){// Trees/canopy
+    for(var j=0;j<4;j++){var a=Math.random()*Math.PI*2,r=Math.random()*(d.r-0.8);
+      var trunk=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.18,4,5),new THREE.MeshStandardMaterial({color:0x443322}));trunk.position.set(d.x+Math.cos(a)*r,d.h+2,d.z+Math.sin(a)*r);realmScene.add(trunk);
+      var canopy=new THREE.Mesh(new THREE.SphereGeometry(1.5+Math.random(),6,5),new THREE.MeshStandardMaterial({color:0x226633,transparent:true,opacity:0.7}));canopy.position.set(d.x+Math.cos(a)*r,d.h+4.5,d.z+Math.sin(a)*r);realmScene.add(canopy)}}
+}
+
+function buildNPC(rk){
+  var rd=REALM_DATA[rk];var g=new THREE.Group();g.position.set(0,ISD_LAYOUT[0].h+0.5,-2);
+  var body=new THREE.Mesh(new THREE.CylinderGeometry(0.35,0.5,1,8),new THREE.MeshStandardMaterial({color:rd.npcColor}));body.position.y=0.75;g.add(body);
+  var torso=new THREE.Mesh(new THREE.CylinderGeometry(0.28,0.22,0.85,8),new THREE.MeshStandardMaterial({color:new THREE.Color(rd.npcColor).multiplyScalar(1.3).getHex()}));torso.position.y=0.85;g.add(torso);
+  var head=new THREE.Mesh(new THREE.SphereGeometry(0.3,8,6),new THREE.MeshStandardMaterial({color:0xffcc99}));head.position.set(0,1.6,0);g.add(head);
+  var hair=new THREE.Mesh(new THREE.SphereGeometry(0.32,6,5),new THREE.MeshStandardMaterial({color:rk==='mistrust'?0x335533:rk==='isolation'?0x334466:rk==='failure'?0x664422:rk==='subjugation'?0x553366:0xaa6633}));hair.position.set(0,1.7,-0.05);g.add(hair);
+  var ind=new THREE.Mesh(new THREE.SphereGeometry(0.15,6,4),new THREE.MeshStandardMaterial({color:rd.npcGlow,emissive:rd.npcGlow,emissiveIntensity:0.8,transparent:true,opacity:0.9}));ind.position.y=2.2;g.add(ind);
+  var ml=new THREE.PointLight(rd.npcGlow,0.5,6);ml.position.set(0,1.5,0);g.add(ml);
+  g.userData={ind:ind,ml:ml,rk:rk};
+  // Realm-specific NPC accessories
+  if(rk==='mistrust'){var lantern=new THREE.Mesh(new THREE.SphereGeometry(0.12,6,4),new THREE.MeshStandardMaterial({color:0xffcc44,emissive:0xffaa00,emissiveIntensity:0.8,transparent:true,opacity:0.85}));lantern.position.set(0.5,1.0,0.2);g.add(lantern)}
+  if(rk==='failure'){var gear=new THREE.Mesh(new THREE.TorusGeometry(0.15,0.04,6,8),new THREE.MeshStandardMaterial({color:0xddaa44,metalness:0.6}));gear.position.set(-0.4,0.9,0.2);g.add(gear)}
+  return g;
+}
+
+function updateNPCLook(rk){
+  if(!npcGroup)return;var rp=realmProgress[rk];var t=rp.stage/4;var rd=REALM_DATA[rk];
+  if(npcGroup.children[0]&&npcGroup.children[0].material){var dc=new THREE.Color(rd.npcColor).lerp(new THREE.Color(rd.npcHealColor),t);npcGroup.children[0].material.color.copy(dc)}
+  if(npcGroup.children[2])npcGroup.children[2].position.y=1.6+t*0.15;
+  if(npcGroup.userData.ml)npcGroup.userData.ml.intensity=0.5+t*1.5;
+}
+
+function makeAvatar(sc){var g=new THREE.Group();var m;
+  m=new THREE.Mesh(new THREE.CylinderGeometry(0.25,0.2,0.8,8),new THREE.MeshStandardMaterial({color:0x5577aa}));m.position.set(0,0.8,0);g.add(m);
+  m=new THREE.Mesh(new THREE.SphereGeometry(0.25,8,6),new THREE.MeshStandardMaterial({color:0xffddbb}));m.position.set(0,1.5,0);g.add(m);
+  var orb=new THREE.Mesh(new THREE.SphereGeometry(0.12,8,6),new THREE.MeshStandardMaterial({color:0x66ddaa,emissive:0x44bb88,emissiveIntensity:0.8,transparent:true,opacity:0.8}));orb.position.set(0.5,1.8,0);g.add(orb);
+  var ol=new THREE.PointLight(0x44ddaa,0.5,4);ol.position.copy(orb.position);g.add(ol);g.userData={orb:orb,ol:ol};sc.add(g);return g}
+
+// ============================================================
+// CAMERA + MOVEMENT (unchanged)
+// ============================================================
+var camD=9,camH=5,camA=Math.PI/4;var camTgt=new THREE.Vector3(),camP=new THREE.Vector3(),camSm=new THREE.Vector3();
+function updCam(){if(!avatar)return;var c=avatar.position.clone().add(new THREE.Vector3(0,1.5,0));camSm.lerp(c,0.06);camTgt.lerp(camSm,0.12);
+  camP.lerp(new THREE.Vector3(camTgt.x+Math.sin(camA)*camD,camTgt.y+camH,camTgt.z+Math.cos(camA)*camD),0.05);camera.position.copy(camP);camera.lookAt(camTgt)}
+renderer.domElement.addEventListener('wheel',function(e){camD=Math.max(5,Math.min(16,camD+e.deltaY*0.01));camH=Math.max(3,Math.min(9,camH+e.deltaY*0.005))},{passive:true});
+
+var keys={};window.addEventListener('keydown',function(e){keys[e.key.toLowerCase()]=true});window.addEventListener('keyup',function(e){keys[e.key.toLowerCase()]=false});
+var jb=document.getElementById('jb'),jtt=document.getElementById('jt');var jA=false,jX=0,jY=0;var jR=37;
+jb.addEventListener('touchstart',function(e){e.preventDefault();jA=true;jtt.classList.add('act');uJ(e.touches[0])},{passive:false});
+jb.addEventListener('touchmove',function(e){e.preventDefault();if(jA)uJ(e.touches[0])},{passive:false});
+jb.addEventListener('touchend',function(e){e.preventDefault();jA=false;jX=jY=0;jtt.style.transform='translate(-50%,-50%)';jtt.classList.remove('act')},{passive:false});
+function uJ(t){var r=jb.getBoundingClientRect();var dx=t.clientX-r.left-r.width/2,dy=t.clientY-r.top-r.height/2;var d=Math.sqrt(dx*dx+dy*dy);if(d>jR){dx=dx/d*jR;dy=dy/d*jR}jX=dx/jR;jY=dy/jR;jtt.style.transform='translate(calc(-50% + '+dx+'px),calc(-50% + '+dy+'px))'}
+var cRL=false,cRR=false;
+document.getElementById('cl').addEventListener('touchstart',function(e){e.preventDefault();cRL=true},{passive:false});
+document.getElementById('cl').addEventListener('touchend',function(e){e.preventDefault();cRL=false},{passive:false});
+document.getElementById('cr').addEventListener('touchstart',function(e){e.preventDefault();cRR=true},{passive:false});
+document.getElementById('cr').addEventListener('touchend',function(e){e.preventDefault();cRR=false},{passive:false});
+var rc=new THREE.Raycaster(),tC=new THREE.Vector2();var tT=0,tP={x:0,y:0};
+renderer.domElement.addEventListener('touchstart',function(e){tT=Date.now();tP.x=e.touches[0].clientX;tP.y=e.touches[0].clientY},{passive:true});
+renderer.domElement.addEventListener('touchend',function(e){var c=e.changedTouches[0];if(Date.now()-tT<300&&Math.abs(c.clientX-tP.x)<20&&Math.abs(c.clientY-tP.y)<20)doTap(c.clientX,c.clientY)},{passive:true});
+renderer.domElement.addEventListener('click',function(e){doTap(e.clientX,e.clientY)});
+
+function doTap(sx,sy){if(!S.gameOn)return;tC.x=(sx/window.innerWidth)*2-1;tC.y=-(sy/window.innerHeight)*2+1;rc.setFromCamera(tC,camera);
+  if(S.phase==='hub'){
+    if(hubScene.userData.medZone){var mm=[];hubScene.userData.medZone.traverse(function(c){if(c.isMesh)mm.push(c)});if(rc.intersectObjects(mm).length>0&&avatar.position.distanceTo(hubScene.userData.medZone.position)<5){startMeditation();return}}
+    if(hubScene.userData.signboard){var sm=[];hubScene.userData.signboard.traverse(function(c){if(c.isMesh)sm.push(c)});if(rc.intersectObjects(sm).length>0&&avatar.position.distanceTo(hubScene.userData.signboard.position)<4){openSignboard();return}}
+    for(var i=0;i<portals.length;i++){var p=portals[i];var m=[];p.traverse(function(c){if(c.isMesh)m.push(c)});if(rc.intersectObjects(m).length>0&&avatar.position.distanceTo(p.position)<6){enterPortal();return}}
+    for(var ci=0;ci<hubChestMeshes.length;ci++){var cg=hubChestMeshes[ci];if(cg.userData.opened)continue;var cm=[];cg.traverse(function(c){if(c.isMesh)cm.push(c)});if(rc.intersectObjects(cm).length>0&&avatar.position.distanceTo(cg.position)<4){openHubChest(cg);return}}
+  }
+  else if(S.phase==='realm'&&!S.inDlg&&!S.inBattle){
+    if(npcGroup){var m=[];npcGroup.traverse(function(c){if(c.isMesh)m.push(c)});if(rc.intersectObjects(m).length>0&&avatar.position.distanceTo(npcGroup.position)<5){startDlg();return}}
+    for(var ci=0;ci<chestMeshes.length;ci++){var cg=chestMeshes[ci];if(cg.userData.opened)continue;var cm=[];cg.traverse(function(c){if(c.isMesh)cm.push(c)});if(rc.intersectObjects(cm).length>0&&avatar.position.distanceTo(cg.position)<4){openChest(cg);return}}
+  }}
+
+var nearChest=null,nearHubChest=null;
+var mobI=document.getElementById('mob-int');
+mobI.addEventListener('click',function(e){e.stopPropagation();
+  if(S.phase==='hub'){if(nearMed)startMeditation();else if(nearSign)openSignboard();else if(nearHubChest&&!nearHubChest.userData.opened)openHubChest(nearHubChest);else if(nearPortal)enterPortal()}
+  else if(S.phase==='realm'&&!S.inDlg&&!S.inBattle){if(nearChest&&!nearChest.userData.opened)openChest(nearChest);else if(avatar&&npcGroup&&avatar.position.distanceTo(npcGroup.position)<5)startDlg()}
+});
+
+var vel=new THREE.Vector3(),acc=new THREE.Vector3();var bT=0,cY=0,tY=0;
+function getH(x,z){if(S.phase==='hub')return 0;
+  for(var i=0;i<islands.length;i++){var d=islands[i].userData;if(Math.sqrt((x-d.x)*(x-d.x)+(z-d.z)*(z-d.z))<d.r)return d.h+0.5}
+  // Check bridges
+  for(var bi=0;bi<realmBridges.length;bi++){var br=realmBridges[bi];if(!br.visible||!br.userData.path)continue;
+    var path=br.userData.path;for(var pi=0;pi<path.length;pi++){var p=path[pi];var dx=x-p.x,dz=z-p.z;if(dx*dx+dz*dz<4.0)return p.y+0.5}}
+  return null}
+
+function updMove(){
+  if(!S.gameOn||S.inDlg||S.inBattle||!avatar)return;
+  var dx=0,dz=0;
+  if(keys['w']||keys['arrowup'])dz-=1;if(keys['s']||keys['arrowdown'])dz+=1;
+  if(keys['a']||keys['arrowleft'])dx-=1;if(keys['d']||keys['arrowright'])dx+=1;
+  if(keys['q'])camA-=0.025;if(keys['e']&&!nearPortal)camA+=0.025;
+  if(jA){dx+=jX;dz+=jY}if(cRL)camA-=0.025;if(cRR)camA+=0.025;
+  if(S.phase==='hub'&&keys['e']&&nearPortal){keys['e']=false;enterPortal();return}
+  if(S.phase==='hub'&&keys['f']&&!S.inDlg){keys['f']=false;
+    if(nearMed){startMeditation();return}
+    if(nearSign){openSignboard();return}
+    if(nearHubChest&&!nearHubChest.userData.opened){openHubChest(nearHubChest);return}
+    if(nearPortal){enterPortal();return}}
+  if(S.phase==='realm'&&keys['f']&&!S.inDlg&&!S.inBattle){keys['f']=false;
+    if(nearChest&&!nearChest.userData.opened){openChest(nearChest);return}
+    if(npcGroup&&avatar.position.distanceTo(npcGroup.position)<5){startDlg();return}}
+  var mag=Math.sqrt(dx*dx+dz*dz);
+  if(mag>0.05){
+    var nx=dx/Math.max(mag,1),nz=dz/Math.max(mag,1),str=Math.min(mag,1);
+    var fwd=new THREE.Vector3(-Math.sin(camA),0,-Math.cos(camA));var rt=new THREE.Vector3(-fwd.z,0,fwd.x);
+    var dir=fwd.multiplyScalar(-nz).add(rt.multiplyScalar(nx)).normalize();
+    acc.copy(dir).multiplyScalar(0.018*str);vel.add(acc);
+    var spd=vel.length();if(spd>0.12*str)vel.normalize().multiplyScalar(0.12*str);vel.multiplyScalar(0.94);
+    var ta=Math.atan2(vel.x,vel.z);var df=ta-avatar.rotation.y;while(df>Math.PI)df-=Math.PI*2;while(df<-Math.PI)df+=Math.PI*2;avatar.rotation.y+=df*0.1;bT+=0.12;
+  }else{vel.multiplyScalar(0.88);if(vel.length()<0.001)vel.set(0,0,0);bT+=0.02}
+  var nX=avatar.position.x+vel.x,nZ=avatar.position.z+vel.z,h=getH(nX,nZ);
+  if(S.phase==='hub'){avatar.position.x=nX;avatar.position.z=nZ;tY=0;
+    var dist=Math.sqrt(nX*nX+nZ*nZ);if(dist>32){var a=Math.atan2(avatar.position.z,avatar.position.x);avatar.position.x=Math.cos(a)*32;avatar.position.z=Math.sin(a)*32}
+  }else{if(h!==null){avatar.position.x=nX;avatar.position.z=nZ;tY=h}else{vel.multiplyScalar(0.7)}}
+  cY+=(tY-cY)*0.12;avatar.position.y=cY+Math.sin(bT)*0.04;
+  if(S.phase==='hub'){nearPortal=null;portals.forEach(function(p){if(avatar.position.distanceTo(p.position)<5)nearPortal=p});
+    var rp=document.getElementById('rp');if(nearPortal){rp.classList.add('show');document.getElementById('rp-nm').textContent=nearPortal.userData.realm.name;document.getElementById('rp-sc').textContent=nearPortal.userData.realm.schema;
+      var prg=realmProgress[nearPortal.userData.realm.key];if(prg.done.length>0)document.getElementById('rp-sc').textContent=nearPortal.userData.realm.schema+' \u00b7 '+prg.done.length+'/4';
+    }else rp.classList.remove('show')}
+  if(S.phase==='hub'){
+    nearMed=hubScene.userData.medZone&&avatar.position.distanceTo(hubScene.userData.medZone.position)<5;
+    nearSign=hubScene.userData.signboard&&avatar.position.distanceTo(hubScene.userData.signboard.position)<4;
+    nearHubChest=null;for(var ci=0;ci<hubChestMeshes.length;ci++){var cg=hubChestMeshes[ci];if(!cg.userData.opened&&avatar.position.distanceTo(cg.position)<4){nearHubChest=cg;break}}
+    if(nearMed){mobI.textContent='Meditate';mobI.classList.add('show')}
+    else if(nearSign){mobI.textContent='Read';mobI.classList.add('show')}
+    else if(nearHubChest){mobI.textContent='Open';mobI.classList.add('show')}
+    else if(nearPortal){mobI.textContent='Enter';mobI.classList.add('show')}
+    else mobI.classList.remove('show')}
+  else if(S.phase==='realm'&&!S.inDlg&&!S.inBattle){
+    nearChest=null;for(var ci=0;ci<chestMeshes.length;ci++){var cg=chestMeshes[ci];if(!cg.userData.opened&&avatar.position.distanceTo(cg.position)<4){nearChest=cg;break}}
+    if(nearChest){mobI.textContent='Open';mobI.classList.add('show')}
+    else if(npcGroup&&avatar.position.distanceTo(npcGroup.position)<5){mobI.textContent='Talk';mobI.classList.add('show')}
+    else mobI.classList.remove('show')}
+  else mobI.classList.remove('show');
+}
+
+// ============================================================
+// HUB / REALM TRANSITIONS
+// ============================================================
+// Hub positive psychology chests
+var HUB_CHESTS=[
+  {icon:'💪',title:'Character Strengths',speaker:'Positive Psychology',fact:"Research by Dr. Martin Seligman identified 24 universal character strengths across all cultures. You already have all of them — some are just louder than others. Studies show that using your top strengths daily increases happiness by 25% and reduces depression for 6+ months.",source:"Seligman, Authentic Happiness (2002)"},
+  {icon:'🙏',title:'The Gratitude Effect',speaker:'Neuroscience',fact:"Writing down 3 things you're grateful for each night for just 21 days rewires the brain's scanning patterns. Your reticular activating system starts filtering for positive experiences instead of threats. The effect lasts up to 6 months from a single 21-day practice.",source:"Emmons & McCullough, Journal of Personality (2003)"},
+  {icon:'🌊',title:'Flow State',speaker:'Positive Psychology',fact:"Mihaly Csikszentmihalyi discovered that the happiest moments aren't passive — they occur when you're fully absorbed in a challenging activity at the edge of your abilities. This 'flow state' produces more lasting satisfaction than any pleasure. Games can create flow. So can this journey.",source:"Csikszentmihalyi, Flow (1990)"},
+  {icon:'🌱',title:'Post-Traumatic Growth',speaker:'Resilience Science',fact:"While trauma causes real harm, research shows that 50-70% of trauma survivors also report significant positive change afterward — deeper relationships, new priorities, greater appreciation for life. Pain and growth aren't opposites. They often travel together.",source:"Tedeschi & Calhoun, Psychological Inquiry (2004)"},
+  {icon:'🧠',title:'Neuroplasticity Is Real',speaker:'Neuroscience',fact:"Your brain forms approximately 700 new neurons every day in the hippocampus. Every time you practice a new thought pattern — like the reframing you'll do in the realms — you physically strengthen new neural pathways. Change isn't just possible; it's already happening.",source:"Spalding et al., Cell (2013)"},
+  {icon:'❤️',title:'Self-Compassion > Self-Esteem',speaker:'Dr. Kristin Neff',fact:"Self-compassion — treating yourself like you'd treat a good friend — is more strongly linked to wellbeing than self-esteem. Unlike self-esteem, it doesn't require feeling better than others or achieving more. It's available right now, exactly as you are.",source:"Neff, Self-Compassion (2011)"}
+];
+var hubChestMeshes=[],hubChestsOpened=[];
+
+function addHubChests(){
+  hubChestMeshes=[];
+  var positions=[{x:7,z:-3},{x:-5,z:-7},{x:4,z:8},{x:-8,z:4},{x:9,z:6},{x:-6,z:-2}];
+  HUB_CHESTS.forEach(function(ch,i){
+    var pos=positions[i];var opened=hubChestsOpened.indexOf(i)!==-1;
+    var g=new THREE.Group();
+    var box=new THREE.Mesh(new THREE.BoxGeometry(0.5,0.4,0.4),new THREE.MeshStandardMaterial({color:opened?0x556655:0x55ddaa,metalness:opened?0.1:0.4,roughness:opened?0.8:0.3}));
+    box.position.y=0.2;g.add(box);
+    var lid=new THREE.Mesh(new THREE.BoxGeometry(0.54,0.08,0.44),new THREE.MeshStandardMaterial({color:opened?0x445544:0x66eebb,metalness:opened?0.1:0.5,roughness:0.3}));
+    lid.position.y=opened?0.5:0.42;if(opened)lid.rotation.x=-0.8;g.add(lid);
+    if(!opened){var gl=new THREE.PointLight(0x55ddaa,0.6,5);gl.position.y=0.6;g.add(gl);
+      var spark=new THREE.Mesh(new THREE.SphereGeometry(0.08,6,4),new THREE.MeshStandardMaterial({color:0xaaffcc,emissive:0x55ddaa,emissiveIntensity:1,transparent:true,opacity:0.7}));spark.position.y=0.7;g.add(spark)}
+    g.position.set(pos.x,0.1,pos.z);
+    g.userData={chestIdx:i,chestData:ch,opened:opened,isHub:true};
+    hubScene.add(g);hubChestMeshes.push(g);
+  });
+}
+
+function openHubChest(chestG){
+  if(chestG.userData.opened)return;S.inDlg=true;activeChest=chestG;
+  var ch=chestG.userData.chestData;var idx=chestG.userData.chestIdx;
+  chestG.userData.opened=true;hubChestsOpened.push(idx);
+  if(chestG.children[1]){chestG.children[1].rotation.x=-0.8;chestG.children[1].position.y=0.5}
+  if(chestG.children[0])chestG.children[0].material.color.setHex(0x556655);
+  if(chestG.children[2])chestG.children[2].intensity=0;
+  if(chestG.children[3])chestG.children[3].visible=false;
+  document.getElementById('chest-icon').textContent=ch.icon;
+  document.getElementById('chest-title').textContent=ch.title;
+  document.getElementById('chest-speaker').textContent=ch.speaker;
+  document.getElementById('chest-close').style.display='none';
+  document.getElementById('chest-body').innerHTML='';
+  typeIn(document.getElementById('chest-tx'),ch.fact,function(){
+    var src=document.createElement('div');src.style.cssText='font-size:0.68rem;color:rgba(255,255,255,0.3);margin-top:10px;font-style:italic';src.textContent=ch.source;document.getElementById('chest-body').appendChild(src);
+    document.getElementById('chest-close').style.display='inline-block';
+  });
+  showOv('scr-chest');
+}
+
+var hubVisited=false;
+
+function startHub(){
+  S.phase='hub';S.gameOn=true;activeScene=hubScene;
+  renderer.setSize(window.innerWidth,window.innerHeight);camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();
+  document.getElementById('hud').classList.add('vis');document.getElementById('hud-t').textContent='INNERWORLDS';document.getElementById('hud-s').textContent='The Crossroads';
+  document.getElementById('lum-orb').classList.add('vis');showExitBtn();
+  if(!avatar||avatar.parent!==hubScene){if(avatar&&avatar.parent)avatar.parent.remove(avatar);avatar=makeAvatar(hubScene);avatar.position.set(0,0,4)}
+  vel.set(0,0,0);cY=0;tY=0;camA=Math.PI/4;camD=9;camH=5;
+  camTgt.copy(avatar.position);camSm.copy(avatar.position);camP.set(0,6,13);camera.position.copy(camP);camera.lookAt(camTgt);
+  if(!hubVisited){hubVisited=true;S.gameOn=false;showHubWelcome()}
+}
+
+function showHubWelcome(){
+  showOv('scr-hubwelcome');
+  // Build realm directions
+  setTimeout(function(){
+    typeIn(document.getElementById('hw-tx'),"Welcome to The Crossroads — the center of your inner world. Five realms surround you, each glowing with its own color. Walk toward any portal to enter. You'll also find glowing chests scattered around — they hold discoveries worth finding.",function(){
+      document.getElementById('hw-controls').style.opacity='1';
+      document.getElementById('hw-btn').style.opacity='1';
+    });
+  },120);
+}
+
+document.getElementById('hw-btn').addEventListener('click',function(){
+  hideOv('scr-hubwelcome',function(){S.gameOn=true});
+});
+
+var nearSign=false;
+var SIGN_DIRS=[
+  {name:'Drifting Meadows',schema:"Don't Leave Me",color:'#ff9a56',dir:'North — walk straight ahead'},
+  {name:'Lantern Garden',schema:"Can't Trust This",color:'#56e8a0',dir:'Northeast — head right and forward'},
+  {name:'Constellation Coast',schema:"I Don't Belong",color:'#56b4ff',dir:'Southeast — head right and back'},
+  {name:'Unfinished Workshop',schema:"Never Enough",color:'#ffcc56',dir:'Southwest — head left and back'},
+  {name:'Quiet Canopy',schema:"I'll Just Go Along",color:'#cc6bff',dir:'Northwest — head left and forward'}
+];
+function openSignboard(){
+  S.inDlg=true;
+  var body=document.getElementById('sign-body');body.innerHTML='';
+  SIGN_DIRS.forEach(function(r){
+    var row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border-left:3px solid '+r.color;
+    row.innerHTML='<div style="flex:1"><div style="font-size:0.82rem;font-weight:600;color:'+r.color+'">'+r.name+'</div><div style="font-size:0.68rem;color:rgba(255,255,255,0.4)">'+r.schema+' · '+r.dir+'</div></div>';
+    body.appendChild(row);
+  });
+  showOv('scr-sign');
+}
+document.getElementById('sign-close').addEventListener('click',function(){
+  hideOv('scr-sign',function(){S.inDlg=false});
+});
+
+// ============================================================
+// MEDITATION SYSTEM
+// ============================================================
+var MED_PATTERNS={
+  sigh:{name:'Cyclic Sigh',phases:[{name:'Breathe In',dur:2.5},{name:'Sip In',dur:1},{name:'Slowly Out',dur:6}],total:9.5,cycles:7},
+  box:{name:'Box Breathing',phases:[{name:'Breathe In',dur:4},{name:'Hold',dur:4},{name:'Breathe Out',dur:4},{name:'Hold',dur:4}],total:16,cycles:4},
+  coherence:{name:'Coherence',phases:[{name:'Breathe In',dur:5.5},{name:'Breathe Out',dur:5.5}],total:11,cycles:5}
+};
+var MED_FACTS=[
+  {fact:"Five minutes of cyclic sighing produces greater mood improvement than five minutes of mindfulness meditation.",src:"Balban et al., Cell Reports Medicine (2023), Stanford University"},
+  {fact:"Slow breathing at 5-6 breaths per minute activates the vagus nerve, shifting your nervous system from fight-or-flight to rest-and-restore.",src:"Gerritsen & Band, Frontiers in Human Neuroscience (2018)"},
+  {fact:"A single five-minute breathing session can reduce cortisol levels by up to 23%.",src:"Petrie et al., Psychosomatic Medicine (2004)"},
+  {fact:"Visual breathing guides perform equal to or better than voice-guided meditation for stress reduction.",src:"Chittaro & Sioni, Computers in Human Behavior (2014)"},
+  {fact:"Regular breathwork rewires the brain's default mode network — the system responsible for rumination and self-criticism.",src:"Doll et al., NeuroImage (2016)"}
+];
+
+var medScene,medCamera,medRenderer,medOrb,medParticles,medGlow,medAnim=null;
+var medPat=null,medPhaseIdx=0,medPhaseT=0,medCycle=0,medSessionT=0;
+var nearMed=false;
+
+function buildMedScene(){
+  medScene=new THREE.Scene();medScene.fog=new THREE.FogExp2(0x0a1520,0.02);
+  medCamera=new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.1,200);medCamera.position.set(0,1,5);medCamera.lookAt(0,1,0);
+  medScene.add(new THREE.AmbientLight(0x223344,0.3));
+  var dl=new THREE.DirectionalLight(0x6699bb,0.3);dl.position.set(5,10,5);medScene.add(dl);
+  // Breathing orb
+  medOrb=new THREE.Mesh(new THREE.SphereGeometry(0.8,32,24),new THREE.MeshStandardMaterial({color:0x88eedd,emissive:0x44ccaa,emissiveIntensity:0.5,transparent:true,opacity:0.7,roughness:0.2,metalness:0.3}));medOrb.position.y=1;medScene.add(medOrb);
+  // Glow
+  medGlow=new THREE.PointLight(0x88eedd,2,12);medGlow.position.y=1;medScene.add(medGlow);
+  // Particle ring
+  var pG=new THREE.BufferGeometry(),pN=300,pPos=new Float32Array(pN*3);
+  for(var i=0;i<pN;i++){var a=Math.random()*Math.PI*2,r=2+Math.random()*4,y=Math.random()*4-1;pPos[i*3]=Math.cos(a)*r;pPos[i*3+1]=y;pPos[i*3+2]=Math.sin(a)*r}
+  pG.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+  medParticles=new THREE.Points(pG,new THREE.PointsMaterial({size:0.04,color:0xaaffee,transparent:true,opacity:0.4}));medScene.add(medParticles);
+  // Ground reflection
+  var gnd=new THREE.Mesh(new THREE.CircleGeometry(20,32),new THREE.MeshStandardMaterial({color:0x0a1520,roughness:0.1,metalness:0.4}));gnd.rotation.x=-Math.PI/2;medScene.add(gnd);
+  // Stars
+  var sG=new THREE.BufferGeometry(),sN=200,sP=new Float32Array(sN*3);
+  for(var i=0;i<sN;i++){var th=Math.random()*Math.PI*2,ph=Math.acos(Math.random()*0.6+0.2),rr=40+Math.random()*60;sP[i*3]=rr*Math.sin(ph)*Math.cos(th);sP[i*3+1]=rr*Math.cos(ph);sP[i*3+2]=rr*Math.sin(ph)*Math.sin(th)}
+  sG.setAttribute('position',new THREE.BufferAttribute(sP,3));medScene.add(new THREE.Points(sG,new THREE.PointsMaterial({size:0.3,color:0xffffff,transparent:true,opacity:0.2})));
+}
+
+function startMeditation(){
+  S.inDlg=true;S.gameOn=false;
+  document.getElementById('med-intro').style.display='block';
+  document.getElementById('med-active').style.display='none';
+  document.getElementById('med-done').style.display='none';
+  document.getElementById('med-patterns').style.opacity='0';
+  showOv('scr-meditate');
+  // Build 3D scene
+  if(!medScene)buildMedScene();
+  var wrap=document.getElementById('med-scene-wrap');
+  if(!medRenderer){medRenderer=new THREE.WebGLRenderer({antialias:true,alpha:true});medRenderer.setPixelRatio(Math.min(window.devicePixelRatio,2))}
+  medRenderer.setSize(window.innerWidth,window.innerHeight);
+  wrap.innerHTML='';wrap.appendChild(medRenderer.domElement);
+  // Lumina intro
+  setTimeout(function(){
+    typeIn(document.getElementById('med-lum'),"This is the Breathing Garden. Choose a pattern, follow the light, and let everything else go. Research shows that five minutes of structured breathing reduces stress more effectively than passive meditation.",function(){
+      document.getElementById('med-patterns').style.opacity='1';
+    });
+  },200);
+  // Start render loop
+  if(medAnim)cancelAnimationFrame(medAnim);
+  function medLoop(){
+    medAnim=requestAnimationFrame(medLoop);
+    var t=performance.now()*0.001;
+    // Animate orb based on session state
+    if(medPat){
+      var phase=medPat.phases[medPhaseIdx];
+      var progress=medPhaseT/phase.dur;
+      var scale=1;
+      if(phase.name==='Breathe In'||phase.name==='Sip In'){scale=0.6+progress*0.8}
+      else if(phase.name==='Slowly Out'||phase.name==='Breathe Out'){scale=1.4-progress*0.8}
+      else{scale=medPhaseIdx===1&&medPat.phases.length===4?1.4:0.6}// Hold
+      medOrb.scale.set(scale,scale,scale);
+      medGlow.intensity=1+scale*1.5;
+      medOrb.material.emissiveIntensity=0.3+scale*0.4;
+      // Color shift through session
+      var sp=medSessionT/(medPat.total*medPat.cycles);
+      var r=0.5+sp*0.5,g=0.9-sp*0.2,b=0.85-sp*0.3;
+      medOrb.material.color.setRGB(r*0.5,g*0.9,b*0.8);
+      medOrb.material.emissive.setRGB(r*0.3,g*0.7,b*0.5);
+      medGlow.color.setRGB(r*0.5,g*0.9,b*0.8);
+    } else {
+      var s=1+Math.sin(t*1.2)*0.15;medOrb.scale.set(s,s,s);
+      medGlow.intensity=1.5+Math.sin(t*1.2)*0.5;
+    }
+    medOrb.rotation.y=t*0.15;
+    // Particles rotate slowly + breathe
+    if(medParticles){medParticles.rotation.y=t*0.05;
+      var pos=medParticles.geometry.attributes.position.array;
+      for(var i=0;i<pos.length;i+=3){pos[i+1]+=Math.sin(t+i)*0.002}
+      medParticles.geometry.attributes.position.needsUpdate=true;
+      medParticles.material.opacity=medPat?0.3+medOrb.scale.x*0.15:0.4}
+    medRenderer.render(medScene,medCamera);
+  }
+  medLoop();
+}
+
+function startBreathSession(patKey){
+  medPat=MED_PATTERNS[patKey];medPhaseIdx=0;medPhaseT=0;medCycle=0;medSessionT=0;
+  document.getElementById('med-intro').style.display='none';
+  document.getElementById('med-active').style.display='block';
+  updateMedPhase();
+  // Tick
+  var medTick=setInterval(function(){
+    if(!medPat){clearInterval(medTick);return}
+    medPhaseT+=0.05;medSessionT+=0.05;
+    var phase=medPat.phases[medPhaseIdx];
+    // Countdown
+    var rem=Math.ceil(phase.dur-medPhaseT);
+    document.getElementById('med-count').textContent=rem>0?rem:'';
+    // Timer
+    var totalRem=Math.ceil(medPat.total*medPat.cycles-medSessionT);
+    var m=Math.floor(totalRem/60),sec=totalRem%60;
+    document.getElementById('med-timer').textContent=(m>0?m+'m ':'')+(sec<10?'0':'')+sec+'s remaining';
+    if(medPhaseT>=phase.dur){
+      medPhaseT=0;medPhaseIdx++;
+      if(medPhaseIdx>=medPat.phases.length){medPhaseIdx=0;medCycle++;
+        if(medCycle>=medPat.cycles){clearInterval(medTick);endMedSession();return}}
+      updateMedPhase();
+    }
+  },50);
+}
+
+function updateMedPhase(){
+  var phase=medPat.phases[medPhaseIdx];
+  document.getElementById('med-phase').textContent=phase.name;
+  document.getElementById('med-count').textContent=Math.ceil(phase.dur);
+}
+
+function endMedSession(){
+  medPat=null;
+  document.getElementById('med-active').style.display='none';
+  document.getElementById('med-done').style.display='block';
+  var f=MED_FACTS[Math.floor(Math.random()*MED_FACTS.length)];
+  document.getElementById('med-fact').textContent=f.fact;
+  document.getElementById('med-src').textContent=f.src;
+}
+
+function closeMeditation(){
+  if(medAnim){cancelAnimationFrame(medAnim);medAnim=null}
+  medPat=null;
+  hideOv('scr-meditate',function(){S.inDlg=false;S.gameOn=true});
+}
+
+// Pattern selection buttons
+document.querySelectorAll('.med-pat').forEach(function(b){
+  b.addEventListener('click',function(){startBreathSession(b.dataset.pat)});
+});
+document.getElementById('med-close-btn').addEventListener('click',closeMeditation);
+document.getElementById('med-exit').addEventListener('click',closeMeditation);
+
+document.getElementById('rp-ent-btn').addEventListener('click',function(){enterPortal()});
+
+function enterPortal(){
+  if(!nearPortal)return;var rk=nearPortal.userData.realm.key;S.gameOn=false;
+  document.getElementById('rp').classList.remove('show');document.getElementById('hud').classList.remove('vis');
+  curRealm=rk;var rd=REALM_DATA[rk];var rp=realmProgress[rk];
+  npcStage=rp.stage;encDone=rp.done.slice();S.heal=rp.heal;
+  var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0);transition:background 0.6s';document.body.appendChild(ov);void ov.offsetHeight;ov.style.background='rgba(0,0,0,1)';
+  setTimeout(function(){
+    buildRealmScene(rk);activeScene=realmScene;
+    if(avatar&&avatar.parent)avatar.parent.remove(avatar);avatar=makeAvatar(realmScene);avatar.position.set(-3,0.5,3);cY=0.5;tY=0.5;camTgt.copy(avatar.position);camSm.copy(avatar.position);
+    S.phase='realm';S.gameOn=true;
+    document.getElementById('hud-t').textContent=rd.name.toUpperCase();
+    document.getElementById('hud-s').textContent=rd.schemaName+' \u00b7 Healing: '+S.heal+'%';
+    document.getElementById('hud').classList.add('vis');updateHealHUD();showExitBtn();
+    setTimeout(function(){ov.style.background='rgba(0,0,0,0)';setTimeout(function(){ov.remove()},1000)},200);
+  },700);
+}
+
+function returnToHub(){
+  S.gameOn=false;document.getElementById('hud').classList.remove('vis');
+  var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0);transition:background 0.6s';document.body.appendChild(ov);void ov.offsetHeight;ov.style.background='rgba(0,0,0,1)';
+  setTimeout(function(){activeScene=hubScene;
+    if(avatar&&avatar.parent)avatar.parent.remove(avatar);avatar=makeAvatar(hubScene);avatar.position.set(0,0,4);
+    cY=0;tY=0;camTgt.copy(avatar.position);camSm.copy(avatar.position);
+    S.phase='hub';S.gameOn=true;showExitBtn();
+    document.getElementById('hud-t').textContent='INNERWORLDS';document.getElementById('hud-s').textContent='The Crossroads';document.getElementById('hud').classList.add('vis');
+    setTimeout(function(){ov.style.background='rgba(0,0,0,0)';setTimeout(function(){ov.remove()},1000)},200);
+  },700);
+}
+
+// ============================================================
+// GENERIC NPC DIALOGUE
+// ============================================================
+var dlgI=0,dlgLines=[];
+function startDlg(){if(!curRealm)return;S.inDlg=true;dlgI=0;
+  var rd=REALM_DATA[curRealm];var rp=realmProgress[curRealm];
+  var st=rd.stages[rp.stage];
+  document.getElementById('dlg-nm').textContent=rd.npc;
+  dlgLines=[st.greeting].concat(st.dialogue);
+  document.getElementById('dlg').classList.add('show');typeDlg()}
+
+function typeDlg(){var t=dlgLines[dlgI],acts=document.getElementById('dlg-acts');acts.innerHTML='';
+  typeIn(document.getElementById('dlg-tx'),t,function(){
+    if(dlgI<dlgLines.length-1){var b=document.createElement('button');b.className='dlg-b';b.textContent='Continue';b.addEventListener('click',function(){dlgI++;typeDlg()});acts.appendChild(b)}
+    else{var enc=getNextEnc();var rd=REALM_DATA[curRealm];
+      if(enc){var b1=document.createElement('button');b1.className='dlg-b pri';b1.textContent="Let's work through this together";b1.addEventListener('click',function(){closeDlg();startReframe(enc)});acts.appendChild(b1);
+        var b2=document.createElement('button');b2.className='dlg-b';b2.textContent='I need a moment';b2.addEventListener('click',closeDlg);acts.appendChild(b2)}
+      else{
+        var b=document.createElement('button');b.className='dlg-b';b.textContent='Take care, '+rd.npc;b.addEventListener('click',closeDlg);acts.appendChild(b);
+        if(realmProgress[curRealm].done.length>=4){var bh=document.createElement('button');bh.className='dlg-b pri';bh.textContent='Return to Crossroads';bh.addEventListener('click',function(){closeDlg();returnToHub()});acts.appendChild(bh)}
+      }}})}
+
+function closeDlg(){S.inDlg=false;document.getElementById('dlg').classList.remove('show')}
+function getNextEnc(){if(!curRealm)return null;var rd=REALM_DATA[curRealm];var rp=realmProgress[curRealm];
+  return rd.encounters.find(function(e){return rp.done.indexOf(e.id)===-1})}
+
+// ============================================================
+// COGNITIVE REFRAMING SYSTEM (generic for all realms)
+// ============================================================
+var curEnc=null;
+function startReframe(enc){S.inBattle=true;curEnc=enc;
+  document.getElementById('rf-bub').classList.remove('rfm');
+  document.getElementById('rf-lbl').classList.remove('rfm');
+  document.getElementById('rf-lbl').textContent='Distorted Thought \u2014 '+enc.dist;
+  document.getElementById('rf-txt').textContent=enc.thought;
+  document.getElementById('rf-prompt').textContent='Which response helps reframe this thought?';
+  document.getElementById('rf-fb').classList.remove('show');
+  var ch=document.getElementById('rf-ch');ch.innerHTML='';
+  var shuffled=enc.choices.slice().sort(function(){return Math.random()-0.5});
+  shuffled.forEach(function(c){var b=document.createElement('button');b.className='rf-c';b.textContent=c.text;
+    b.addEventListener('click',function(){handleRfChoice(c,b)});ch.appendChild(b)});
+  document.getElementById('rf-panel').classList.add('active')}
+
+function handleRfChoice(c,b){
+  if(c.cor){b.classList.add('cor');document.querySelectorAll('.rf-c').forEach(function(x){if(x!==b)x.classList.add('wrg');x.style.pointerEvents='none'});
+    setTimeout(function(){document.getElementById('rf-bub').classList.add('rfm');document.getElementById('rf-lbl').classList.add('rfm');document.getElementById('rf-lbl').textContent='Reframed \u2713';document.getElementById('rf-txt').textContent=c.text;document.getElementById('rf-prompt').textContent=''},200);
+    setTimeout(function(){document.getElementById('rf-fbt').textContent=curEnc.fb;
+      var acts=document.getElementById('rf-fb-acts');acts.innerHTML='';
+      var rd=REALM_DATA[curRealm];var rp=realmProgress[curRealm];
+      var moreEnc=rd.encounters.filter(function(e){return rp.done.indexOf(e.id)===-1&&e.id!==curEnc.id}).length>0;
+      var contBtn=document.createElement('button');contBtn.className='rf-fb-btn cont';contBtn.textContent=moreEnc?'Continue with '+rd.npc:'Complete Healing';
+      contBtn.addEventListener('click',function(){closeReframe(false)});acts.appendChild(contBtn);
+      var bridgeBtn=document.createElement('button');bridgeBtn.className='rf-fb-btn bridge';bridgeBtn.textContent='Bridge to the Real World';
+      bridgeBtn.addEventListener('click',function(){closeReframe(true)});acts.appendChild(bridgeBtn);
+      document.getElementById('rf-fb').classList.add('show')},350);
+  }else{b.classList.add('wrg');b.style.pointerEvents='none'}}
+
+function closeReframe(goToWorld){
+  if(!curRealm||!curEnc)return;
+  var rp=realmProgress[curRealm];var rd=REALM_DATA[curRealm];
+  rp.done.push(curEnc.id);rp.heal=Math.min(100,rp.heal+curEnc.heal);S.heal=rp.heal;S.inBattle=false;
+  document.getElementById('rf-panel').classList.remove('active');
+  updateHealHUD();
+  var ns=Math.min(4,rp.done.length);if(ns>rp.stage){rp.stage=ns;npcStage=ns;updateNPCLook(curRealm)}
+  if(rp.done.length<=realmBridges.length){var bi=rp.done.length-1;if(bi>=0&&bi<realmBridges.length&&!realmBridges[bi].userData.built){realmBridges[bi].userData.built=true;animBridge(bi,rd.bridgeNames[bi])}}
+  updateRealmAtmosphere();
+  if(goToWorld){document.getElementById('hud').classList.remove('vis');startCoach()}
+  else if(rp.done.length>=4){document.getElementById('hud').classList.remove('vis');showFinalHeal()}
+  else{document.getElementById('hud').classList.add('vis')}}
+
+function updateHealHUD(){document.getElementById('hb-fl').style.width=S.heal+'%';document.getElementById('hb-pct').textContent=S.heal+'%';
+  if(S.phase==='realm'&&curRealm){var rd=REALM_DATA[curRealm];document.getElementById('hud-s').textContent=rd.schemaName+' \u00b7 Healing: '+S.heal+'%'}}
+
+function animBridge(idx,name){if(idx>=realmBridges.length)return;var bg=realmBridges[idx];bg.visible=true;
+  var pr=0;function ab(){pr+=0.035;var e=1-Math.pow(1-Math.min(pr,1),3);bg.children.forEach(function(c,i){c.visible=i/bg.children.length<=e});if(pr<1)requestAnimationFrame(ab)}ab();
+  var bn=document.getElementById('bn');bn.classList.add('show');document.getElementById('bn-s').textContent='A new path to '+(name||'the next island')+' has formed.';
+  document.getElementById('bn-b').onclick=function(){bn.classList.remove('show')}}
+
+function updateRealmAtmosphere(){if(!curRealm)return;var t=S.heal/100;var rd=REALM_DATA[curRealm];
+  realmScene.fog.density=rd.fogDensity-t*0.008;
+  var bg=new THREE.Color(rd.bgColor);bg.lerp(new THREE.Color(0x1a1a40),t*0.5);realmScene.background.copy(bg)}
+
+function showFinalHeal(){var rd=REALM_DATA[curRealm];showOv('scr-coach');document.getElementById('coach-btn').style.opacity='0';
+  document.getElementById('coach-btn').textContent='Continue';
+  setTimeout(function(){typeIn(document.getElementById('coach-tx'),rd.npc+"'s journey is complete. Four beliefs about "+rd.schemaName.toLowerCase()+" reframed. The "+rd.name+" will remember what you built here.",function(){document.getElementById('coach-btn').style.opacity='1'})},150)}
+
+function startCoach(){S.phase='coach';var rd=REALM_DATA[curRealm];var rp=realmProgress[curRealm];showOv('scr-coach');document.getElementById('coach-btn').style.opacity='0';
+  document.getElementById('coach-btn').textContent='Bridge to the Real World';
+  var n=rp.done.length;
+  var msg=n===1?"You looked at a deeply held belief about "+rd.schemaName.toLowerCase()+" and found a different way to hold it. You and "+rd.npc+" started building something together."
+    :n===2?"Two patterns examined, two bridges built. "+rd.npc+" is starting to question their story."
+    :n===3?"Three bridges now. "+rd.npc+" is changing. The "+rd.name+" is transforming."
+    :"All four bridges stand. "+rd.npc+" has been transformed.";
+  setTimeout(function(){typeIn(document.getElementById('coach-tx'),msg,function(){document.getElementById('coach-btn').style.opacity='1'})},150)}
+
+document.getElementById('coach-btn').addEventListener('click',function(){
+  var btnText=document.getElementById('coach-btn').textContent;
+  if(btnText==='Return to Crossroads'){hideOv('scr-coach',function(){showRWI()})}
+  else{hideOv('scr-coach',function(){showRWI()})}
+});
+
+// ============================================================
+// REAL WORLD INTEGRATION — Evidence-Based 4-Phase System
+// Celebrate → Reflect → Commit → Coach Statement → Return
+// Based on: Kazantzis (2010), Gollwitzer (1999), Fogg (2019),
+// SuperBetter, eQuoo, Finch design patterns
+// ============================================================
+
+// Realm-specific behavioral experiments (schema therapy aligned)
+var RWI_EXPERIMENTS={
+  abandonment:{
+    insight:"When we expect people to leave, we sometimes push them away first — creating the very thing we fear. You practiced staying present instead.",
+    science:"Behavioral experiments produce earlier belief change than thought records alone and generalize more broadly to real-life situations. — McManus et al., Journal of Behavior Therapy, 2012",
+    ifs:[
+      "someone doesn't reply for a while",
+      "I feel the urge to pull away from someone",
+      "I start imagining someone will leave",
+      "I catch myself testing whether someone cares"
+    ],
+    thens:{
+      gentle:["I'll notice the story my mind creates — and pause before reacting","I'll remind myself: silence is just silence, not rejection"],
+      moderate:["I'll stay in the conversation five more minutes instead of withdrawing","I'll name the feeling out loud to myself: 'There's my fear of being left'"],
+      bold:["I'll tell someone I trust: 'I sometimes worry people will drift away'","I'll ask directly how they're feeling instead of guessing"]
+    },
+    coach:"You walked into a world built from the fear of being left — and you stayed. That takes real courage. Maren is healing because you showed her that presence matters more than permanence."
+  },
+  mistrust:{
+    insight:"Hypervigilance was once protection. But scanning every gesture for betrayal keeps you isolated from the connection you want. You practiced letting your guard down.",
+    science:"Graduated vulnerability experiments — sharing increasingly personal information with trusted people — significantly reduce mistrust schemas over 8 weeks. — Young et al., Schema Therapy, 2003",
+    ifs:[
+      "someone offers to help me",
+      "I catch myself looking for hidden motives",
+      "someone gives me a compliment",
+      "I feel the urge to withhold something personal"
+    ],
+    thens:{
+      gentle:["I'll accept the gesture without analyzing it for 24 hours","I'll notice the suspicion without acting on it"],
+      moderate:["I'll share one small personal detail I'd normally keep private","I'll let someone help without checking their work after"],
+      bold:["I'll ask someone about their intentions directly instead of guessing","I'll trust someone with something small and see what happens"]
+    },
+    coach:"You helped Cael open the garden gate. Trust doesn't mean being naive — it means being willing to be surprised. The lanterns are brighter now because you took that risk."
+  },
+  isolation:{
+    insight:"Feeling different isn't the same as being alone. The story 'I don't belong' makes us invisible before anyone has the chance to see us. You practiced being seen.",
+    science:"Social belonging interventions that normalize feelings of exclusion reduce depression symptoms by 36% and improve social behavior for up to 3 years. — Walton & Cohen, Science, 2011",
+    ifs:[
+      "I'm at a social event and feel like an outsider",
+      "I want to reach out but convince myself no one cares",
+      "I notice I'm isolating myself",
+      "someone invites me somewhere and I want to say no"
+    ],
+    thens:{
+      gentle:["I'll notice one other person who also seems uncertain — just notice","I'll send a simple 'hello' to someone I haven't talked to in a while"],
+      moderate:["I'll stay for at least 30 minutes before deciding to leave","I'll share one opinion or thought in a group conversation"],
+      bold:["I'll attend something new where I don't know anyone","I'll tell someone: 'I sometimes feel like I don't fit in anywhere'"]
+    },
+    coach:"Sable named constellations after people she wished she could reach. You showed her that the distance between stars isn't as far as it looks. Connection starts with showing up."
+  },
+  failure:{
+    insight:"The inner critic measures everything and finds it lacking. But that measuring stick was never accurate — it was built from old messages about your worth. You practiced seeing differently.",
+    science:"Effort-and-outcome tracking reveals that predictions of failure are inaccurate 78% of the time. Writing down predictions versus actual outcomes weakens failure schemas significantly. — Bennett-Levy, 2004",
+    ifs:[
+      "I catch myself avoiding something because it might not be perfect",
+      "I compare myself to someone and feel 'not enough'",
+      "I want to share my work but feel it isn't ready",
+      "I make a mistake and start spiraling"
+    ],
+    thens:{
+      gentle:["I'll share something I made without apologizing for it","I'll write down my prediction, then check back later on what actually happened"],
+      moderate:["I'll finish one small task I've been avoiding — done is better than perfect","I'll say 'thank you' instead of deflecting the next compliment I receive"],
+      bold:["I'll show someone my work-in-progress — unfinished, as-is","I'll try something new that I might fail at, and notice what I learn"]
+    },
+    coach:"Fen's workshop was full of unfinished things — not because he couldn't build, but because he was afraid to see what he could make. You helped him pick up the tools again. Your courage to try is the real creation."
+  },
+  subjugation:{
+    insight:"Your voice learned to stay quiet because it was safer that way. But the cost of always going along is losing yourself. You practiced speaking up.",
+    science:"Boundary-setting experiments show that saying 'no' to one request per week reduces subjugation schema strength by 40% over 12 weeks, with minimal negative interpersonal consequences. — Arntz & Jacob, 2013",
+    ifs:[
+      "someone asks me to do something I don't want to do",
+      "I notice I'm about to agree just to keep the peace",
+      "someone asks 'what do you want?' and I want to defer",
+      "I have an opinion but feel afraid to share it"
+    ],
+    thens:{
+      gentle:["I'll pause before automatically saying yes — just pause","I'll answer 'what do you want?' honestly, even if it's small"],
+      moderate:["I'll say 'no' to one small request today and notice what happens","I'll voice my actual preference instead of saying 'I don't mind'"],
+      bold:["I'll tell someone: 'I've been holding back what I really think'","I'll set one boundary this week and hold it, even if it feels uncomfortable"]
+    },
+    coach:"Wren's instruments were muted for a long time. She learned that her music wasn't wanted. You helped her play again. Your voice matters — and the world needs to hear it."
+  }
+};
+
+var CKO=[{e:'\ud83d\ude14',l:'Heavy'},{e:'\ud83d\ude15',l:'Hard'},{e:'\ud83d\ude10',l:'Mixed'},{e:'\ud83d\ude42',l:'Lighter'},{e:'\ud83d\ude0a',l:'Good'}];
+var CKR=["That heaviness is real. Be gentle with yourself.","Hard is honest. That takes courage.","Mixed makes sense.","I can feel the shift.","That's beautiful."];
+var rwiPhase=0,rwiSelIf=null,rwiSelThen=null,rwiSelDiff='gentle',rwiMoodPicked=false;
+
+// Realm icons and celebration text
+var REALM_ICONS={abandonment:'🌿',mistrust:'🏮',isolation:'🌌',failure:'🔧',subjugation:'🎵'};
+var REALM_CEL_TITLES={abandonment:'A Bridge Still Stands',mistrust:'The Gate is Open',isolation:'A Signal Fire Lit',failure:'Something New Was Made',subjugation:'A Voice Was Heard'};
+
+function showRWI(){
+  rwiPhase=0;rwiSelIf=null;rwiSelThen=null;rwiSelDiff='gentle';rwiMoodPicked=false;
+  S.phase='rwi';
+  var rk=curRealm||S.primary;
+  var rd=REALM_DATA[rk];
+  var rp=realmProgress[rk];
+  var exp=RWI_EXPERIMENTS[rk];
+
+  // Reset all phases
+  document.querySelectorAll('.rwi-phase').forEach(function(p){p.classList.remove('active')});
+  document.getElementById('rwi-p1').classList.add('active');
+  updateRWIDots(0);
+
+  // Phase 1: Celebrate
+  document.getElementById('rwi-cel-icon').textContent=REALM_ICONS[rk]||'✨';
+  document.getElementById('rwi-cel-title').textContent=REALM_CEL_TITLES[rk]||'Journey Continues';
+  var encCount=rp.done.length;
+  var sub=encCount>=4
+    ?rd.npc+"'s journey in the "+rd.name+" is complete. All four beliefs reframed."
+    :encCount+' of 4 beliefs about '+rd.schemaName.toLowerCase()+' reframed with '+rd.npc+'.';
+  document.getElementById('rwi-cel-sub').textContent=sub;
+  document.getElementById('rwi-cel-stat').innerHTML='Healing <span>'+rp.heal+'%</span> · Bridges <span>'+encCount+'/4</span>';
+
+  showOv('scr-rwi');
+  spawnConfetti();
+
+  // Phase 2: Reflect — pre-build
+  var insEl=document.getElementById('rwi-insights');
+  insEl.innerHTML='<div class="rwi-insight"><div class="rwi-insight-icon">💡 <span>Key Insight</span></div><div class="rwi-insight-text">'+exp.insight+'</div></div>';
+  document.getElementById('rwi-sci').innerHTML='🔬 <em>Research:</em> '+exp.science;
+
+  // Mood row
+  var mrow=document.getElementById('rwi-mood-row');mrow.innerHTML='';
+  CKO.forEach(function(o,i){
+    var b=document.createElement('div');b.className='ck-o';b.innerHTML=o.e+'<span>'+o.l+'</span>';
+    b.addEventListener('click',function(){
+      mrow.querySelectorAll('.ck-o').forEach(function(x){x.classList.remove('sel')});
+      b.classList.add('sel');
+      document.getElementById('rwi-mood-resp').textContent=CKR[i];
+      rwiMoodPicked=true;
+      var btn=document.getElementById('rwi-p2-btn');btn.style.opacity='1';btn.style.pointerEvents='auto';
+    });
+    mrow.appendChild(b);
+  });
+  document.getElementById('rwi-mood-resp').textContent='';
+  document.getElementById('rwi-p2-btn').style.opacity='0.3';
+  document.getElementById('rwi-p2-btn').style.pointerEvents='none';
+
+  // Phase 3: Commit — pre-build
+  document.getElementById('rwi-com-intro').textContent='Research shows that forming a specific plan doubles your chances of following through. Build yours here.';
+  buildIfThen(rk,'gentle');
+  buildDiffTags(rk);
+  document.getElementById('rwi-p3-btn').style.opacity='0.3';
+  document.getElementById('rwi-p3-btn').style.pointerEvents='none';
+
+  // Phase 4: Coach — pre-build
+  document.getElementById('rwi-coach-msg').textContent='';
+  var badgeTxt=encCount>=4?'✦ '+rd.name+' Complete':'✦ '+encCount+'/4 Bridges Built';
+  document.getElementById('rwi-badge').innerHTML='<em>'+badgeTxt+'</em>';
+}
+
+function updateRWIDots(phase){
+  var dots=document.querySelectorAll('.rwi-dot');
+  dots.forEach(function(d,i){
+    d.classList.remove('active','done');
+    if(i<phase)d.classList.add('done');
+    if(i===phase)d.classList.add('active');
+  });
+}
+
+function goRWIPhase(n){
+  rwiPhase=n;
+  document.querySelectorAll('.rwi-phase').forEach(function(p){p.classList.remove('active')});
+  var el=document.getElementById('rwi-p'+(n+1));
+  el.classList.add('active');
+  updateRWIDots(n);
+  document.getElementById('scr-rwi').scrollTop=0;
+
+  // Phase 4: type coach message
+  if(n===3){
+    var rk=curRealm||S.primary;
+    var exp=RWI_EXPERIMENTS[rk];
+    setTimeout(function(){
+      typeIn(document.getElementById('rwi-coach-msg'),exp.coach,function(){
+        document.getElementById('rwi-return-btn').style.opacity='1';
+      });
+    },300);
+  }
+}
+
+function spawnConfetti(){
+  var c=document.getElementById('rwi-confetti');c.innerHTML='';
+  var colors=['#ffcc66','#ff9a56','#cc5eff','#44ddaa','#88bbee','#ee8877'];
+  for(var i=0;i<40;i++){
+    var dot=document.createElement('i');
+    dot.style.left=Math.random()*100+'%';
+    dot.style.top='-10px';
+    dot.style.background=colors[Math.floor(Math.random()*colors.length)];
+    dot.style.animationDelay=(Math.random()*1.2)+'s';
+    dot.style.width=(4+Math.random()*5)+'px';
+    dot.style.height=dot.style.width;
+    c.appendChild(dot);
+  }
+  setTimeout(function(){c.innerHTML=''},3500);
+}
+
+function buildDiffTags(rk){
+  var wrap=document.getElementById('rwi-diff');wrap.innerHTML='';
+  ['gentle','moderate','bold'].forEach(function(d){
+    var tag=document.createElement('div');
+    tag.className='rwi-diff-tag '+d+(d===rwiSelDiff?' sel':'');
+    tag.textContent=d;
+    tag.addEventListener('click',function(){
+      rwiSelDiff=d;rwiSelIf=null;rwiSelThen=null;
+      wrap.querySelectorAll('.rwi-diff-tag').forEach(function(t){t.classList.remove('sel')});
+      tag.classList.add('sel');
+      buildIfThen(rk,d);
+      updateRWIPreview();
+    });
+    wrap.appendChild(tag);
+  });
+}
+
+function buildIfThen(rk,diff){
+  var exp=RWI_EXPERIMENTS[rk];
+  // IF options
+  var ifWrap=document.getElementById('rwi-if-opts');ifWrap.innerHTML='';
+  exp.ifs.forEach(function(txt){
+    var ch=document.createElement('div');ch.className='rwi-ift-chip';ch.textContent=txt;
+    ch.addEventListener('click',function(){
+      ifWrap.querySelectorAll('.rwi-ift-chip').forEach(function(x){x.classList.remove('sel')});
+      ch.classList.add('sel');rwiSelIf=txt;
+      updateRWIPreview();checkRWIReady();
+    });
+    ifWrap.appendChild(ch);
+  });
+  // THEN options
+  var thenWrap=document.getElementById('rwi-then-opts');thenWrap.innerHTML='';
+  var thens=exp.thens[diff]||exp.thens.gentle;
+  thens.forEach(function(txt){
+    var ch=document.createElement('div');ch.className='rwi-ift-chip';ch.textContent=txt;
+    ch.addEventListener('click',function(){
+      thenWrap.querySelectorAll('.rwi-ift-chip').forEach(function(x){x.classList.remove('sel')});
+      ch.classList.add('sel');rwiSelThen=txt;
+      updateRWIPreview();checkRWIReady();
+    });
+    thenWrap.appendChild(ch);
+  });
+}
+
+function updateRWIPreview(){
+  var p=document.getElementById('rwi-preview');
+  if(rwiSelIf&&rwiSelThen){
+    p.innerHTML='<strong>If</strong> '+rwiSelIf+', <strong>then</strong> '+rwiSelThen+'.';
+  }else if(rwiSelIf){
+    p.innerHTML='<strong>If</strong> '+rwiSelIf+', <strong>then</strong> ...';
+  }else{
+    p.textContent='Select a situation and an action to build your plan.';
+  }
+}
+
+function checkRWIReady(){
+  var btn=document.getElementById('rwi-p3-btn');
+  if(rwiSelIf&&rwiSelThen){btn.style.opacity='1';btn.style.pointerEvents='auto'}
+  else{btn.style.opacity='0.3';btn.style.pointerEvents='none'}
+}
+
+// Phase navigation
+document.getElementById('rwi-p1-btn').addEventListener('click',function(){goRWIPhase(1)});
+document.getElementById('rwi-p2-btn').addEventListener('click',function(){if(rwiMoodPicked)goRWIPhase(2)});
+document.getElementById('rwi-p3-btn').addEventListener('click',function(){if(rwiSelIf&&rwiSelThen)goRWIPhase(3)});
+document.getElementById('rwi-p3-skip').addEventListener('click',function(){goRWIPhase(3)});
+document.getElementById('rwi-return-btn').addEventListener('click',function(){hideOv('scr-rwi',returnToHub)});
+
+// ============================================================
+// EXIT BUTTON — Always-available escape to main screen
+// ============================================================
+function showExitBtn(){document.getElementById('exit-btn').classList.add('vis')}
+function hideExitBtn(){document.getElementById('exit-btn').classList.remove('vis')}
+
+document.getElementById('exit-btn').addEventListener('click',function(){
+  S.gameOn=false;
+  var ec=document.getElementById('exit-confirm');ec.style.display='flex';
+  void ec.offsetHeight;ec.classList.add('show');
+  if(S.phase==='realm'||S.phase==='coach'||S.phase==='rw'||S.phase==='rwi'){
+    document.getElementById('exit-title').textContent='Leave this realm?';
+    document.getElementById('exit-desc').textContent='You can return anytime. Your progress is saved.';
+    document.getElementById('exit-go').textContent='Back to Crossroads';
+  }else{
+    document.getElementById('exit-title').textContent='Leave InnerWorlds?';
+    document.getElementById('exit-desc').textContent='Your progress is saved. Come back whenever you need.';
+    document.getElementById('exit-go').textContent='Leave';
+  }
+});
+
+document.getElementById('exit-stay').addEventListener('click',function(){
+  var ec=document.getElementById('exit-confirm');ec.classList.remove('show');
+  setTimeout(function(){ec.style.display='none';S.gameOn=true},250);
+});
+
+document.getElementById('exit-go').addEventListener('click',function(){
+  var ec=document.getElementById('exit-confirm');ec.classList.remove('show');
+  setTimeout(function(){ec.style.display='none'},250);
+  if(S.phase==='realm'||S.phase==='coach'||S.phase==='rw'||S.phase==='rwi'){
+    // Close any overlays and return to hub
+    ['scr-coach','scr-rwi'].forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none'});
+    returnToHub();
+  }else{
+    // Return to intro/main screen
+    S.gameOn=false;document.getElementById('hud').classList.remove('vis');hideExitBtn();
+    var ov=document.createElement('div');ov.style.cssText='position:fixed;inset:0;z-index:500;background:rgba(0,0,0,0);transition:background 0.6s';document.body.appendChild(ov);void ov.offsetHeight;ov.style.background='rgba(0,0,0,1)';
+    setTimeout(function(){
+      showOv('scr-intro');intIdx=0;
+      document.getElementById('int-btn').textContent="I'm Ready";document.getElementById('int-btn').style.opacity='1';
+      typeIn(document.getElementById('int-tx'),"Welcome back. Your worlds are waiting. Tap below to continue your journey.");
+      ov.style.background='rgba(0,0,0,0)';setTimeout(function(){ov.remove()},1000);
+    },700);
+  }
+});
+
+// ============================================================
+// LUMINA CHAT — multi-realm aware
+// ============================================================
+var lcOpen=false,lcInit=false,convHist=[],lcMode='scripted';
+var LSCR={greeting:["Welcome back. How are you feeling?"],abandonment:["The fear of being left runs deep. But you keep showing up \u2014 and that changes the story."],mistrust:["Trust was broken for you. The question isn't whether to trust blindly \u2014 it's whether you can let yourself be seen."],isolation:["Feeling different isn't the same as being alone. Sometimes the bridge is closer than it looks."],failure:["The Critic measures everything. But that measuring stick was never accurate."],subjugation:["Your voice has been quiet for a long time. It doesn't have to stay that way."],progress:["Look at how far you've come. The bridges are holding."],sad:["I hear that sadness. It's real, and it deserves space."],anxious:["That anxiety is your old protector. But you're safe here."],angry:["Anger shows up when something important has been crossed."],maren:["Maren carries the fear of being left behind. She's healing because of you."],cael:["Cael guards his lanterns because trust was broken. You're showing him a different way."],sable:["Sable named constellations after people she wished she could reach. Now she's building signal fires."],fen:["Fen's workshop isn't broken \u2014 he was just afraid to see what he could make."],wren:["Wren's voice was there all along. She just needed someone to tell her it was worth hearing."],reframe:["Reframing isn't positive thinking. It's seeing the full picture instead of just the shadow."],journal:["You had instincts about what thoughts would be waiting. That awareness is powerful."],fallback:["Tell me more about that.","What feels most important about what you just shared?","I'm listening. Take your time."]};
+
+function pick(a){return a[Math.floor(Math.random()*a.length)]}
+function getScripted(m){var l=m.toLowerCase();
+  if(/\b(maren)\b/.test(l))return pick(LSCR.maren);
+  if(/\b(cael|lantern)\b/.test(l))return pick(LSCR.cael);
+  if(/\b(sable|constellation|star)\b/.test(l))return pick(LSCR.sable);
+  if(/\b(fen|workshop|invent)\b/.test(l))return pick(LSCR.fen);
+  if(/\b(wren|sing|music|voice)\b/.test(l))return pick(LSCR.wren);
+  if(/\b(reframe|distort|thought pattern)\b/.test(l))return pick(LSCR.reframe);
+  if(/\b(journal|predict|wrote)\b/.test(l))return pick(LSCR.journal);
+  if(/\b(sad|crying|depressed|hopeless)\b/.test(l))return pick(LSCR.sad);
+  if(/\b(anxious|worried|scared|panic)\b/.test(l))return pick(LSCR.anxious);
+  if(/\b(angry|mad|frustrated)\b/.test(l))return pick(LSCR.angry);
+  if(/\b(leave|abandon|alone|forgot)\b/.test(l))return pick(LSCR.abandonment);
+  if(/\b(trust|lie|betray)\b/.test(l))return pick(LSCR.mistrust);
+  if(/\b(different|outsider|lonely|isolated)\b/.test(l))return pick(LSCR.isolation);
+  if(/\b(fail|not good enough|stupid)\b/.test(l))return pick(LSCR.failure);
+  if(/\b(quiet|speak up|boundaries)\b/.test(l))return pick(LSCR.subjugation);
+  if(/\b(progress|better|healing|bridge)\b/.test(l))return pick(LSCR.progress);
+  if(/^(hi|hello|hey)/.test(l))return pick(LSCR.greeting);
+  return pick(LSCR[S.primary]||LSCR.fallback)}
+
+function buildSys(){var rk=curRealm||S.primary;var rd=REALM_DATA[rk];var rp=realmProgress[rk];
+  var ctx='You are Lumina, a warm, insightful therapeutic companion inside InnerWorlds: The Schema Quest. You speak like a trusted friend who deeply understands schema therapy and CBT \u2014 but never use clinical jargon.\n\nPlayer context:\n- Primary schema: '+S.primary+' ('+SCHEMA[S.primary].name+')\n- Current realm: '+rd.name+' ('+rd.schemaName+')\n- NPC: '+rd.npc+'\n- Phase: '+S.phase+'\n- Healing progress in this realm: '+rp.heal+'%\n- Encounters completed: '+rp.done.length+'/4\n- NPC transformation stage: '+rp.stage+'/4';
+  // Add total progress
+  var total=0;Object.keys(realmProgress).forEach(function(k){total+=realmProgress[k].done.length});
+  ctx+='\n- Total encounters across all realms: '+total+'/20';
+  if(playerJournal)ctx+='\n- Player journal entry: "'+playerJournal+'"';
+  ctx+='\n\nThe game world is a metaphor for the player\'s inner landscape. Each realm represents a thought pattern. NPCs are reflections of the player\'s own thought patterns. When thoughts are reframed, the world visually transforms. This represents real cognitive change.\n\nNPC descriptions:\n- Maren (Don\'t Leave Me): Bridge keeper who fears everyone leaves\n- Cael (Can\'t Trust This): Gardener who guards his lanterns from others\n- Sable (I Don\'t Belong): Stargazer who names constellations after people she can\'t reach\n- Fen (Never Enough): Inventor surrounded by unfinished creations he can\'t complete\n- Wren (I\'ll Just Go Along): Musician whose instruments are muted because she learned to stay quiet\n\nGuidelines: Keep responses to 2-3 warm sentences. Reflect without judgment. Connect in-game to real patterns. Never diagnose. Never replace therapy.';
+  return ctx}
+
+async function getAIResp(msg){
+  convHist.push({role:'user',content:msg});
+  try{var r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,system:buildSys(),messages:convHist.slice(-20)})});
+    if(!r.ok)throw new Error(r.status);var d=await r.json();var t=d.content.filter(function(i){return i.type==='text'}).map(function(i){return i.text}).join('\n');
+    convHist.push({role:'assistant',content:t});lcMode='ai';return t;
+  }catch(e){var fb=getScripted(msg);convHist.push({role:'assistant',content:fb});lcMode='scripted';return fb}}
+
+document.getElementById('lum-orb').addEventListener('click',function(){toggleLC()});
+document.getElementById('lc-close').addEventListener('click',function(){toggleLC()});
+document.getElementById('lc-send-btn').addEventListener('click',function(){sendLC()});
+document.getElementById('lc-inp').addEventListener('keydown',function(e){if(e.key==='Enter')sendLC()});
+
+function toggleLC(){lcOpen=!lcOpen;document.getElementById('lum-chat').classList.toggle('open',lcOpen);
+  if(!lcInit&&lcOpen){lcInit=true;
+    var rk=curRealm||S.primary;var rd=REALM_DATA[rk];var rp=realmProgress[rk];
+    var greeting=S.phase==='realm'||S.phase==='coach'?
+      (rp.done.length>0?"You've been doing brave work with "+rd.npc+". How are you feeling about what came up?":"You're in the "+rd.name+" now. "+rd.npc+" is waiting. How are you feeling as you explore?"):
+      "I'm here \u2014 about what you're feeling, what you experienced, or anything on your mind.";
+    addLCM(greeting,'lum');
+    var sugs=playerJournal?["Did my predictions match?","Tell me about "+rd.npc,"I feel emotional"]:
+      rp.done.length>0?["How is "+rd.npc+" doing?","That reframe was hard","Tell me about my patterns"]:
+      ["How am I doing?","I feel anxious","Tell me about my patterns"];
+    showLCSugs(sugs)}}
+
+function addLCM(t,type){var c=document.getElementById('lc-msgs'),tp=document.getElementById('lc-typ');
+  var m=document.createElement('div');m.className='lc-m '+type;m.textContent=t;c.insertBefore(m,tp);c.scrollTop=c.scrollHeight;
+  var el=document.getElementById('lc-st');el.textContent=lcMode==='ai'?'AI':'Scripted';el.className='lc-status '+lcMode}
+
+function showLCSugs(s){var el=document.getElementById('lc-sugs');el.innerHTML='';s.forEach(function(t){var b=document.createElement('button');b.className='lc-sg';b.textContent=t;b.addEventListener('click',function(){document.getElementById('lc-inp').value=t;sendLC()});el.appendChild(b)})}
+
+async function sendLC(){var inp=document.getElementById('lc-inp'),t=inp.value.trim();if(!t)return;inp.value='';
+  document.getElementById('lc-sugs').innerHTML='';addLCM(t,'usr');
+  document.getElementById('lc-typ').classList.add('show');document.getElementById('lc-msgs').scrollTop=document.getElementById('lc-msgs').scrollHeight;
+  var resp=await getAIResp(t);document.getElementById('lc-typ').classList.remove('show');addLCM(resp,'lum')}
+
+// ============================================================
+// ANIMATION LOOP
+// ============================================================
+buildHub();var clock=new THREE.Clock();
+var frameCount=0;
+function anim(){requestAnimationFrame(anim);var t=clock.getElapsedTime();updMove();updCam();
+  if(activeScene===hubScene){portals.forEach(function(p){var ud=p.userData;if(ud.disc){ud.disc.rotation.z=t*0.3;ud.disc.material.emissiveIntensity=0.5+Math.sin(t*1.2)*0.3}});
+    if(hubScene.userData.crystal){hubScene.userData.crystal.position.y=7.5+Math.sin(t*0.6)*0.4;hubScene.userData.crystal.rotation.y=t*0.2}
+    if(hubScene.userData.waterGlow){hubScene.userData.waterGlow.intensity=0.4+Math.sin(t*0.8)*0.2}
+    if(hubScene.userData.lotusCore){hubScene.userData.lotusCore.position.y=1.8+Math.sin(t*1.2)*0.15;hubScene.userData.lotusCore.rotation.y=t*0.3;var ls=1+Math.sin(t*1.2)*0.1;hubScene.userData.lotusCore.scale.set(ls,ls,ls);hubScene.userData.medLight.intensity=0.8+Math.sin(t*1.2)*0.4}
+    hubChestMeshes.forEach(function(cg,i){if(!cg.userData.opened&&cg.children[3]){cg.children[3].position.y=0.7+Math.sin(t*3+i*1.5)*0.1}})}
+  if(activeScene===realmScene){islands.forEach(function(i){i.position.y=i.userData.h-1.5+Math.sin(t*0.3+i.userData.fo)*0.3});
+    if(npcGroup&&npcGroup.userData.ind){npcGroup.userData.ind.position.y=2.2+Math.sin(t*2)*0.12;npcGroup.userData.ind.rotation.y=t}
+    chestMeshes.forEach(function(cg,i){if(!cg.userData.opened&&cg.children[3]){cg.children[3].position.y=0.7+Math.sin(t*3+i)*0.1}})}
+  if(avatar&&avatar.userData.orb){avatar.userData.orb.position.set(0.5+Math.sin(t*1.5)*0.1,1.8+Math.sin(t*2)*0.08,Math.cos(t*1.2)*0.1);avatar.userData.ol.position.copy(avatar.userData.orb.position)}
+  renderer.render(activeScene,camera);frameCount++}
+
+window.addEventListener('resize',function(){camera.aspect=window.innerWidth/window.innerHeight;camera.updateProjectionMatrix();renderer.setSize(window.innerWidth,window.innerHeight)});
+
+// BOOT
+var lP=0;var lF=document.getElementById('lbar-f');var lI=setInterval(function(){lP+=Math.random()*25+15;lF.style.width=Math.min(lP,100)+'%';if(lP>=100){clearInterval(lI);setTimeout(startIntro,200)}},100);
+anim();
+</script>
+</body>
+</html>
